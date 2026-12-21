@@ -11,12 +11,12 @@
 <link rel="apple-touch-icon" href="/icon.svg">
 <style>
 :root{--bg:#07051a;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.11);
---border:rgba(255,255,255,.16);--text:#f4f2ff;--muted:#b9b3d9;--purple:#7c3aed;
---violet:#a855f7;--cyan:#22d3ee;--pink:#ec4899;--danger:#fb7185;--ok:#34d399;
+--border:rgba(255,255,255,.28);--text:#f4f2ff;--muted:#d6d0f2;--purple:#7c3aed;
+--violet:#c084fc;--cyan:#67e8f9;--pink:#f472b6;--danger:#fda4af;--ok:#6ee7b7;
 --radius:20px;--shadow:0 18px 50px rgba(0,0,0,.45)}
 *{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--text);min-height:100vh;background:var(--bg);overflow-x:hidden}
+body{margin:0;color:var(--text);min-height:100vh;min-height:100dvh;background:var(--bg);overflow-x:hidden}
 body::before,body::after{content:"";position:fixed;inset:-40%;z-index:-2;pointer-events:none;
 background:radial-gradient(38% 30% at 22% 28%,rgba(124,58,237,.55),transparent 65%),
 radial-gradient(34% 28% at 80% 18%,rgba(34,211,238,.38),transparent 65%),
@@ -28,7 +28,7 @@ body::after{filter:blur(70px);opacity:.75;animation-duration:38s;animation-direc
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 a{color:var(--cyan)}
 header{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:10px;
-padding:12px clamp(14px,4vw,34px);background:rgba(10,6,34,.62);backdrop-filter:blur(18px);
+padding:calc(12px + env(safe-area-inset-top)) calc(clamp(14px,4vw,34px) + env(safe-area-inset-right)) 12px calc(clamp(14px,4vw,34px) + env(safe-area-inset-left));background:rgba(10,6,34,.82);backdrop-filter:blur(10px);
 border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:10px;font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:.2px}
 .logo .mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:23px;
@@ -42,7 +42,7 @@ display:grid;place-items:center;border:2px solid #160b3d}
 #who{color:var(--muted);font-size:14px;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #announcement{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;padding:10px;text-align:center;font-weight:800}
 #offlineBar{background:#7f1d1d;color:#fff;padding:8px;text-align:center;font-weight:700}
-main{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,28px);padding-bottom:110px}
+main{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,28px);padding-left:calc(clamp(14px,3vw,28px) + env(safe-area-inset-left));padding-right:calc(clamp(14px,3vw,28px) + env(safe-area-inset-right));padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);
 padding:clamp(16px,3vw,26px);margin-bottom:16px;backdrop-filter:blur(18px);box-shadow:var(--shadow)}
 .card h2,.card h3{margin-top:0}
@@ -50,41 +50,41 @@ padding:clamp(16px,3vw,26px);margin-bottom:16px;backdrop-filter:blur(18px);box-s
 .hero h2{font-size:clamp(30px,6vw,52px);margin:0 0 8px;line-height:1.15;
 background:linear-gradient(90deg,#fff,#c4b5fd,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .muted{color:var(--muted)} .small{font-size:13px} .err{color:var(--danger);font-size:14px;min-height:20px}
-input,select,textarea{width:100%;padding:12px 14px;margin:6px 0 12px;border-radius:14px;
+input,select,textarea{width:100%;min-height:44px;padding:12px 14px;margin:6px 0 12px;border-radius:14px;
 border:1px solid var(--border);background:rgba(5,3,24,.55);color:var(--text);font-size:16px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.22)}
 select option{background:#17103d;color:#fff}
-label{font-size:14px;color:var(--muted);font-weight:600}
-label.check{display:flex;gap:9px;align-items:center;margin:10px 0;color:var(--text)}
-label.check input{width:auto;margin:0;accent-color:var(--violet);transform:scale(1.2)}
-button{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;border:0;border-radius:14px;
+label,.field-label{font-size:14px;color:var(--muted);font-weight:600;display:block;margin-bottom:2px}
+label.check{display:flex;gap:9px;align-items:center;margin:10px 0;color:var(--text);min-height:44px;cursor:pointer}
+label.check input{width:24px;height:24px;min-height:24px;margin:0;accent-color:var(--violet);flex:none}
+button{background:linear-gradient(135deg,var(--purple),#db2777);color:#fff;border:0;border-radius:14px;min-height:44px;min-width:44px;
 padding:11px 18px;font-size:15px;font-weight:750;cursor:pointer;transition:.18s;box-shadow:0 8px 24px rgba(124,58,237,.35)}
 button:hover{transform:translateY(-1px);filter:brightness(1.1)} button:active{transform:scale(.98)}
 button.ghost{background:var(--glass2);border:1px solid var(--border);box-shadow:none;color:var(--text)}
 button.cyan{background:linear-gradient(135deg,#0891b2,var(--cyan));color:#03202b}
-button.danger{background:linear-gradient(135deg,#e11d48,#fb7185)}
+button.danger{background:linear-gradient(135deg,#be123c,#e11d48)}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-button.sm{padding:7px 12px;font-size:13px;border-radius:11px}
+button.sm{padding:10px 14px;font-size:13px;border-radius:11px;min-height:44px}
 .big{width:100%;padding:20px;font-size:clamp(20px,4vw,26px);border-radius:20px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .spread{justify-content:space-between}.grow{flex:1}.hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.grid2{grid-template-columns:1fr}#who{display:none}}
-nav.tabs{position:sticky;top:68px;z-index:35;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;
+nav.tabs{position:sticky;top:calc(68px + env(safe-area-inset-top));z-index:35;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;
 scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs button{white-space:nowrap;background:rgba(16,10,48,.72);border:1px solid var(--border);
 backdrop-filter:blur(14px);box-shadow:none;color:var(--muted)}
 nav.tabs button.active{background:linear-gradient(135deg,var(--purple),#0891b2);color:#fff;border-color:transparent}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
-.chip{padding:8px 14px;border-radius:999px;background:var(--glass2);border:1px solid var(--border);
+.chip{padding:10px 14px;min-height:44px;border-radius:999px;background:var(--glass2);border:1px solid var(--border);
 box-shadow:none;color:var(--muted);font-size:14px}
-.chip.on{background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff;border-color:transparent}
+.chip.on{background:linear-gradient(135deg,var(--purple),#db2777);color:#fff;border-color:transparent}
 .item{padding:14px;border:1px solid var(--border);border-radius:16px;margin:10px 0;cursor:pointer;
 background:rgba(255,255,255,.045);transition:.15s}
 .item:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
 .item.static{cursor:default}.item.static:hover{transform:none}
-.avatar{width:48px;height:48px;min-width:48px;border-radius:50%;display:grid;place-items:center;
+.avatar{width:48px;height:48px;min-width:48px;flex:none;border-radius:50%;display:grid;place-items:center;
 font-weight:900;font-size:20px;color:#fff;background:linear-gradient(135deg,var(--purple),var(--cyan));
 position:relative}
 .avatar .dot{position:absolute;bottom:1px;inset-inline-end:1px;width:13px;height:13px;border-radius:50%;
@@ -113,7 +113,7 @@ background:linear-gradient(135deg,var(--purple),var(--pink));box-shadow:0 0 44px
 /* chat */
 .chat-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;
 padding-bottom:12px;border-bottom:1px solid var(--border)}
-.msgs{height:min(56vh,560px);min-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;
+.msgs{height:min(56dvh,560px);min-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;
 padding:14px 4px;scroll-behavior:smooth}
 .msg{max-width:min(80%,620px);padding:10px 14px;border-radius:18px;border-start-start-radius:6px;
 background:rgba(255,255,255,.1);border:1px solid var(--border);align-self:flex-start;overflow-wrap:anywhere;
@@ -128,15 +128,15 @@ border-start-start-radius:18px;border-end-end-radius:6px;border-color:transparen
 background:rgba(0,0,0,.22);border-radius:8px;font-size:13px;color:var(--muted)}
 .msg .translation{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.35);color:#cffafe}
 .msg .acts{display:flex;gap:4px;margin-top:5px;opacity:.85}
-.msg .acts button{background:rgba(0,0,0,.2);box-shadow:none;padding:3px 8px;font-size:12px;border-radius:8px}
+.msg .acts button{background:rgba(0,0,0,.35);box-shadow:none;padding:8px 10px;font-size:12px;border-radius:8px;min-height:44px}
 .msg .sender{font-size:12px;font-weight:800;color:#a5f3fc;margin-bottom:3px}
-.composer{display:flex;gap:8px;align-items:flex-end;padding-top:12px;border-top:1px solid var(--border)}
+.composer{display:flex;gap:8px;align-items:flex-end;padding-top:12px;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--border);position:sticky;bottom:0;background:rgba(10,6,34,.92);z-index:5}
 .composer textarea{flex:1;margin:0;resize:none;max-height:120px}
 .toolrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .popover{margin-top:10px;padding:14px;border-radius:16px;background:rgba(10,6,34,.85);
 border:1px solid var(--border);backdrop-filter:blur(16px)}
-.emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px}
-.emoji-grid button{background:transparent;box-shadow:none;font-size:24px;padding:7px}
+.emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+.emoji-grid button{background:transparent;box-shadow:none;font-size:24px;padding:7px;min-width:44px;min-height:44px}
 .emoji-grid button:hover{background:var(--glass2)}
 .reply-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;
 padding:9px 13px;border-radius:12px;background:rgba(34,211,238,.13);border:1px solid rgba(34,211,238,.4)}
@@ -152,11 +152,11 @@ border:1px solid rgba(251,113,133,.45);margin-top:12px}
 transition:width .7s ease}
 .stat{text-align:center;padding:18px 10px}.stat b{font-size:28px;display:block}
 .swatches{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0 14px}
-.swatch{width:40px;height:40px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:none}
+.swatch{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:none}
 .swatch.on{border-color:#fff;transform:scale(1.12)}
 .ach{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--border);
 border-radius:16px;margin:9px 0;background:rgba(255,255,255,.045)}
-.ach.locked{opacity:.45;filter:grayscale(.7)}
+.ach.locked{opacity:.78;filter:grayscale(.4)}
 .ach .a-icon{font-size:32px}
 .rank{font-size:20px;font-weight:900;width:42px;text-align:center}
 /* overlays */
@@ -166,21 +166,28 @@ backdrop-filter:blur(10px)}
 .loader-ring{width:84px;height:84px;margin:0 auto 16px;border-radius:50%;
 border:5px solid rgba(255,255,255,.14);border-top-color:var(--cyan);border-inline-end-color:var(--violet);
 animation:spin .9s linear infinite;display:grid;place-items:center;font-size:34px}
-#toasts{position:fixed;bottom:20px;inset-inline-start:50%;transform:translateX(50%);z-index:120;
+#toasts{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));inset-inline-start:50%;transform:translateX(50%);z-index:120;
 display:flex;flex-direction:column;gap:9px;align-items:center;width:min(94vw,460px);pointer-events:none}
 [dir="ltr"] #toasts{transform:translateX(-50%)}
 .toast{pointer-events:auto;width:100%;padding:13px 17px;border-radius:15px;color:#fff;font-weight:650;
 background:rgba(24,14,64,.94);border:1px solid var(--border);box-shadow:var(--shadow);
 backdrop-filter:blur(14px);animation:pop .2s ease}
 .toast.ok{border-color:rgba(52,211,153,.65)}.toast.error{border-color:rgba(251,113,133,.7)}
-.panel{position:fixed;top:72px;inset-inline-end:14px;z-index:60;width:min(94vw,400px);max-height:76vh;
+.panel{position:fixed;top:calc(72px + env(safe-area-inset-top));inset-inline-end:calc(14px + env(safe-area-inset-right));z-index:60;width:min(94vw,400px);max-height:76dvh;
 overflow-y:auto;background:rgba(16,10,48,.96);border:1px solid var(--border);border-radius:20px;
 padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
 .notif{padding:12px;border-radius:14px;border:1px solid var(--border);margin:9px 0;cursor:pointer;
 background:rgba(255,255,255,.05)}
+button.item,button.notif{display:block;width:100%;text-align:start;color:var(--text);font-size:15px;font-weight:400;box-shadow:none}
+button.item:hover,button.notif:hover{filter:none}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.msg.deleted{opacity:.75;font-style:italic}
+.consent{position:fixed;inset-inline:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:90;max-width:720px;margin:0 auto;background:rgba(16,10,48,.97);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.loadmore{display:block;margin:12px auto}
 .notif.unread{border-color:rgba(34,211,238,.6);background:rgba(34,211,238,.1)}
 dialog{background:rgba(20,12,56,.97);color:var(--text);border:1px solid var(--border);border-radius:22px;
-max-width:94vw;width:460px;padding:24px;box-shadow:var(--shadow)}
+max-width:94vw;width:460px;max-height:92dvh;overflow-y:auto;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom));box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(3,2,14,.72);backdrop-filter:blur(5px)}
 .tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
@@ -188,9 +195,11 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
 .adslot{margin:10px 0;text-align:center}
 .searchbar{display:flex;gap:9px}.searchbar input{flex:1}
 @media(max-width:640px){
- main{padding-bottom:96px}.msgs{height:52dvh}.msg{max-width:88%}
- nav.tabs{top:66px}.composer button{padding:11px 13px}
- .chat-head .row button{padding:8px 10px;font-size:13px}
+ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.msgs{height:52dvh;min-height:220px}.msg{max-width:88%}
+ nav.tabs{top:calc(66px + env(safe-area-inset-top))}.composer button{padding:11px 13px}
+ .chat-head .row button{padding:10px;font-size:13px}
+ .card,header,nav.tabs button,.popover,.panel,.toast{backdrop-filter:blur(6px)}
+ body::after{filter:blur(28px)}
 }
 </style>
 </head>
@@ -205,8 +214,9 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
   <div class="head-actions">
     <span id="who"></span>
     <button id="installBtn" class="ghost sm hidden" data-i18n="install">📲 تثبيت التطبيق</button>
+    <button id="updateBtn" class="cyan sm hidden" data-i18n="updateNow">تحديث متاح — حدّث الآن</button>
     <button id="langBtn" class="ghost icon-btn" aria-label="Language / اللغة" title="Language">🌐</button>
-    <button id="bellBtn" class="ghost icon-btn hidden" aria-label="Notifications">🔔
+    <button id="bellBtn" class="ghost icon-btn hidden" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifPanel">🔔
       <span id="bellBadge" class="badge hidden">0</span></button>
   </div>
 </header>
@@ -216,8 +226,8 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
 <div id="notifPanel" class="panel hidden" role="dialog" aria-label="Notifications">
   <div class="row spread"><h3 style="margin:0" data-i18n="notifications">الإشعارات</h3>
     <div class="row"><button id="notifReadAll" class="ghost sm" data-i18n="readAll">تعليم الكل كمقروء</button>
-    <button id="notifClose" class="ghost sm">✕</button></div></div>
-  <div id="notifList"></div>
+    <button id="notifClose" class="ghost sm" aria-label="Close">✕</button></div></div>
+  <div id="notifList"></div><button id="notifLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button>
 </div>
 
 <main>
@@ -267,8 +277,8 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
             <div><label for="prefLanguage" data-i18n="prefLanguage">اللغة المفضلة</label>
               <select id="prefLanguage"></select></div>
           </div>
-          <label data-i18n="interests">الاهتمامات المشتركة</label>
-          <div class="chips" id="prefInterests"></div>
+          <span class="field-label" data-i18n="interests">الاهتمامات المشتركة</span>
+          <div class="chips" id="prefInterests" role="group" aria-label="Interests"></div>
           <button class="big" id="matchBtn">🎲 <span data-i18n="startMatch">اتصال عشوائي</span></button>
           <p id="matchState" class="muted" role="status" style="text-align:center"></p>
           <div class="row" style="justify-content:center">
@@ -289,7 +299,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     <section id="tab-chats" class="hidden">
       <div class="card"><div class="row spread"><h3 data-i18n="myChats">محادثاتي</h3>
         <button id="refreshChats" class="ghost sm" data-i18n="refresh">تحديث</button></div>
-        <div id="convList"></div><p id="convErr" class="err"></p></div>
+        <div id="convList"></div><button id="convLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button><p id="convErr" class="err" role="alert"></p></div>
     </section>
 
     <!-- Friends -->
@@ -303,16 +313,16 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     <section id="tab-rooms" class="hidden">
       <div class="card"><div class="row spread"><h3>🚪 <span data-i18n="rooms">الغرف</span></h3>
         <button id="toggleCreateRoom" class="cyan sm">➕ <span data-i18n="createRoom">إنشاء غرفة</span></button></div>
-        <div class="searchbar"><input id="roomSearch" data-i18n-ph="searchRooms" placeholder="ابحث عن غرفة…">
+        <div class="searchbar"><input id="roomSearch" aria-label="Search rooms" data-i18n-ph="searchRooms" placeholder="ابحث عن غرفة…">
           <button id="roomSearchBtn" class="ghost" data-i18n="search">بحث</button></div>
         <div id="roomsList"></div></div>
       <div class="card hidden" id="createRoomCard"><h3 data-i18n="createRoom">إنشاء غرفة</h3>
-        <label data-i18n="roomName">اسم الغرفة</label><input id="roomName" maxlength="60">
-        <label data-i18n="roomTopic">الموضوع</label><input id="roomTopic" maxlength="140">
+        <label for="roomName" data-i18n="roomName">اسم الغرفة</label><input id="roomName" maxlength="60">
+        <label for="roomTopic" data-i18n="roomTopic">الموضوع</label><input id="roomTopic" maxlength="140">
         <div class="grid2">
-          <div><label data-i18n="country">الدولة</label><select id="roomCountry"></select></div>
-          <div><label data-i18n="language">اللغة</label><select id="roomLanguage"></select></div>
-          <div><label data-i18n="maxMembers">الحد الأقصى للأعضاء</label>
+          <div><label for="roomCountry" data-i18n="country">الدولة</label><select id="roomCountry"></select></div>
+          <div><label for="roomLanguage" data-i18n="language">اللغة</label><select id="roomLanguage"></select></div>
+          <div><label for="roomMax" data-i18n="maxMembers">الحد الأقصى للأعضاء</label>
             <input id="roomMax" type="number" min="2" max="500" value="50"></div>
           <div><label class="check"><input type="checkbox" id="roomPrivate">
             <span data-i18n="privateRoom">غرفة خاصة</span></label></div>
@@ -333,9 +343,10 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
             <button id="roomBackBtn" class="ghost sm" data-i18n="back">رجوع</button>
           </div></div>
         <div id="roomMembers" class="hidden"></div>
-        <div class="msgs" id="roomMsgs" aria-live="polite"></div>
+        <button id="roomMsgsLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button>
+        <div class="msgs" id="roomMsgs" role="log" aria-live="polite" aria-label="Room messages"></div>
         <div class="toolrow">
-          <button id="roomEmojiBtn" class="ghost sm">😊</button>
+          <button id="roomEmojiBtn" class="ghost sm" aria-label="Emoji">😊</button>
           <button id="roomIceBtn" class="ghost sm">🧊 <span data-i18n="icebreaker">كاسر جليد</span></button>
         </div>
         <div id="roomEmojiPop" class="popover hidden"></div>
@@ -343,7 +354,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
           <textarea id="roomInput" rows="1" maxlength="2000" data-i18n-ph="typeMsg" placeholder="اكتب رسالتك…"></textarea>
           <button id="roomSendBtn" data-i18n="send">إرسال</button>
         </div>
-        <p id="roomErr" class="err"></p>
+        <p id="roomErr" class="err" role="alert"></p>
       </div>
     </section>
 
@@ -361,17 +372,13 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
       </div>
       <div class="card"><h3>✏️ <span data-i18n="editProfile">تعديل الملف</span></h3>
         <div class="grid2">
-          <div><label data-i18n="usernameShort">اسم المستخدم</label><input id="pfUsername" maxlength="24"></div>
-          <div><label data-i18n="country">الدولة</label><select id="pfCountry"></select></div>
-          <div><label data-i18n="language">اللغة</label><select id="pfLanguage"></select></div>
-          <div><label data-i18n="privacy">الخصوصية</label><select id="pfPrivacy">
-            <option value="public" data-i18n="privacyPublic">عام</option>
-            <option value="friends" data-i18n="privacyFriends">الأصدقاء فقط</option>
-            <option value="private" data-i18n="privacyPrivate">خاص</option></select></div>
+          <div><label for="pfUsername" data-i18n="usernameShort">اسم المستخدم</label><input id="pfUsername" maxlength="24"></div>
+          <div><label for="pfCountry" data-i18n="country">الدولة</label><select id="pfCountry"></select></div>
+          <div><label for="pfLanguage" data-i18n="language">اللغة</label><select id="pfLanguage"></select></div>
         </div>
-        <label data-i18n="bio">نبذة عني</label><textarea id="pfBio" maxlength="300" rows="3"></textarea>
-        <label data-i18n="interests">الاهتمامات</label><div class="chips" id="pfInterests"></div>
-        <label data-i18n="avatarColor">لون الصورة الرمزية</label><div class="swatches" id="pfColors"></div>
+        <label for="pfBio" data-i18n="bio">نبذة عني</label><textarea id="pfBio" maxlength="300" rows="3"></textarea>
+        <span class="field-label" data-i18n="interests">الاهتمامات</span><div class="chips" id="pfInterests" role="group" aria-label="Interests"></div>
+        <span class="field-label" data-i18n="avatarColor">لون الصورة الرمزية</span><div class="swatches" id="pfColors" role="group" aria-label="Avatar color"></div>
         <button id="saveProfileBtn" data-i18n="save">حفظ</button>
         <p id="profileMsg" class="muted"></p>
       </div>
@@ -382,22 +389,24 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     <!-- Settings -->
     <section id="tab-settings" class="hidden">
       <div class="card"><h3>⚙️ <span data-i18n="settings">الإعدادات</span></h3>
-        <label data-i18n="uiLanguage">لغة الواجهة</label>
+        <label for="setUiLang" data-i18n="uiLanguage">لغة الواجهة</label>
         <select id="setUiLang"><option value="ar">العربية</option><option value="en">English</option></select>
         <label class="check"><input type="checkbox" id="setAutoTranslate">
           <span data-i18n="autoTranslate">ترجمة الرسائل الواردة تلقائياً</span></label>
+        <p class="muted small" data-i18n="translateDisclosure">عند تفعيل الترجمة يُرسل نص الرسالة إلى خدمة ترجمة خارجية عبر خادم صدفة. لا تُفعّلها للرسائل الحساسة.</p>
         <h4 data-i18n="notifPrefs">تفضيلات الإشعارات</h4>
         <label class="check"><input type="checkbox" id="npMessages"><span data-i18n="npMessages">رسائل جديدة</span></label>
         <label class="check"><input type="checkbox" id="npFriends"><span data-i18n="npFriends">طلبات صداقة</span></label>
         <label class="check"><input type="checkbox" id="npRooms"><span data-i18n="npRooms">نشاط الغرف</span></label>
         <label class="check"><input type="checkbox" id="npSystem"><span data-i18n="npSystem">إعلانات النظام</span></label>
-        <label data-i18n="privacy">الخصوصية</label>
+        <label for="setPrivacy" data-i18n="privacy">الخصوصية</label>
         <select id="setPrivacy">
           <option value="public" data-i18n="privacyPublic">عام</option>
           <option value="friends" data-i18n="privacyFriends">الأصدقاء فقط</option>
           <option value="private" data-i18n="privacyPrivate">خاص</option></select>
         <div class="row"><button id="saveSettingsPrefsBtn" data-i18n="save">حفظ</button>
           <button id="installBtn2" class="ghost hidden" data-i18n="install">📲 تثبيت التطبيق</button></div>
+        <p id="iosInstallHint" class="muted small hidden" data-i18n="iosInstall">على آيفون/آيباد: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».</p>
         <p id="settingsMsg" class="muted"></p>
       </div>
       <div class="card"><h3 data-i18n="account">حسابي</h3>
@@ -419,10 +428,10 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     <section id="tab-chat" class="hidden">
       <div class="card">
         <div class="chat-head">
-          <div class="row" id="chatOtherBox" style="cursor:pointer" title="Profile">
-            <div class="avatar" id="chatAvatar">؟</div>
-            <div><h3 id="chatTitle" style="margin:0"></h3><span id="chatMeta" class="muted small"></span></div>
-          </div>
+          <button type="button" class="ghost row" id="chatOtherBox" title="Profile" aria-label="Profile" style="text-align:start">
+            <span class="avatar" id="chatAvatar">؟</span>
+            <span><span id="chatTitle" dir="auto" style="display:block;font-size:1.17em;font-weight:700"></span><span id="chatMeta" class="muted small"></span></span>
+          </button>
           <div class="row">
             <button id="addFriendBtn" class="cyan sm hidden">➕ <span data-i18n="addFriend">إضافة صديق</span></button>
             <button id="reportBtn" class="ghost sm" data-i18n="report">إبلاغ</button>
@@ -433,17 +442,18 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
           </div>
         </div>
         <div class="typing" id="typingState"></div>
-        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <button id="msgsLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button>
+        <div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Messages"></div>
         <div id="endedNote" class="ended-note hidden">
           <p style="margin:0 0 12px" data-i18n="chatEnded">انتهت هذه المحادثة.</p>
           <button id="searchNewBtn">🎲 <span data-i18n="searchNew">ابحث عن صدفة جديدة</span></button>
         </div>
         <div id="replyBar" class="reply-bar hidden"><span id="replyText" class="small"></span>
-          <button id="replyCancel" class="ghost sm">✕</button></div>
+          <button id="replyCancel" class="ghost sm" aria-label="Cancel reply">✕</button></div>
         <div class="toolrow" id="chatTools">
           <button id="emojiBtn" class="ghost sm">😊 <span data-i18n="emoji">إيموجي</span></button>
           <button id="iceBtn" class="ghost sm">🧊 <span data-i18n="icebreaker">كاسر جليد</span></button>
-          <button id="translateToggleBtn" class="ghost sm">🌐 <span data-i18n="translate">ترجمة</span></button>
+          <button id="translateToggleBtn" class="ghost sm" aria-pressed="false">🌐 <span data-i18n="translate">ترجمة</span></button>
         </div>
         <div id="emojiPop" class="popover hidden"></div>
         <div id="icePop" class="popover hidden">
@@ -455,7 +465,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
             placeholder="اكتب رسالتك…" aria-label="message"></textarea>
           <button id="sendBtn" data-i18n="send">إرسال</button>
         </div>
-        <p id="chatErr" class="err"></p>
+        <p id="chatErr" class="err" role="alert"></p>
         <div id="ad-chat" class="adslot"></div>
       </div>
     </section>
@@ -463,67 +473,72 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     <!-- Admin -->
     <section id="tab-admin" class="hidden">
       <div class="card"><h2>🛡️ <span data-i18n="adminPanel">لوحة التحكم</span></h2>
-        <div id="stats" class="muted"></div><p id="adminErr" class="err"></p></div>
+        <div id="stats" class="muted"></div><p id="adminErr" class="err" role="alert"></p></div>
       <div class="card" id="adminUsersCard"><h3 data-i18n="users">المستخدمون</h3>
-        <div class="searchbar"><input id="userSearch" data-i18n-ph="searchUser" placeholder="بحث باسم المستخدم">
+        <div class="searchbar"><input id="userSearch" aria-label="Search users" data-i18n-ph="searchUser" placeholder="بحث باسم المستخدم">
         <button id="userSearchBtn" class="ghost" data-i18n="search">بحث</button></div>
-        <div id="adminUsers" class="tablewrap"></div></div>
-      <div class="card" id="adminReportsCard"><h3 data-i18n="reports">البلاغات</h3><div id="adminReports"></div></div>
+        <div id="adminUsers" class="tablewrap"></div><button id="adminUsersLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button></div>
+      <div class="card" id="adminReportsCard"><h3 data-i18n="reports">البلاغات</h3><div id="adminReports"></div><button id="adminReportsLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button></div>
       <div class="card hidden" id="adminIceCard"><h3>🧊 <span data-i18n="icebreakers">أسئلة كسر الجليد</span></h3>
-        <div class="grid2"><div><label data-i18n="question">السؤال</label><input id="iceText" maxlength="300"></div>
-        <div><label data-i18n="category">الفئة</label><select id="iceCatAdmin"></select></div></div>
+        <div class="grid2"><div><label for="iceText" data-i18n="question">السؤال</label><input id="iceText" maxlength="300"></div>
+        <div><label for="iceCatAdmin" data-i18n="category">الفئة</label><select id="iceCatAdmin"></select></div></div>
         <button id="addIceBtn" data-i18n="add">إضافة</button><div id="adminIce"></div></div>
       <div class="card hidden" id="adminRoomsCard"><h3>🚪 <span data-i18n="rooms">الغرف</span></h3>
         <div id="adminRooms"></div></div>
       <div class="card hidden" id="adminBroadcastCard"><h3>📣 <span data-i18n="broadcast">إشعار جماعي</span></h3>
-        <label data-i18n="title">العنوان</label><input id="bcTitle" maxlength="120">
-        <label data-i18n="body">النص</label><textarea id="bcBody" maxlength="500" rows="3"></textarea>
+        <label for="bcTitle" data-i18n="title">العنوان</label><input id="bcTitle" maxlength="120">
+        <label for="bcBody" data-i18n="body">النص</label><textarea id="bcBody" maxlength="500" rows="3"></textarea>
         <button id="broadcastBtn" data-i18n="sendBroadcast">إرسال للجميع</button></div>
       <div class="card hidden" id="adminSettingsCard"><h3 data-i18n="siteSettings">إعدادات الموقع</h3>
-        <label data-i18n="siteName">اسم الموقع</label><input id="setSiteName" maxlength="60">
-        <label data-i18n="announcement">إعلان/إشعار عام</label><input id="setAnnouncement" maxlength="300">
-        <label data-i18n="bannedWords">الكلمات المحظورة (كلمة في كل سطر أو مفصولة بفواصل)</label>
+        <label for="setSiteName" data-i18n="siteName">اسم الموقع</label><input id="setSiteName" maxlength="60">
+        <label for="setAnnouncement" data-i18n="announcement">إعلان/إشعار عام</label><input id="setAnnouncement" maxlength="300">
+        <label for="setBannedWords" data-i18n="bannedWords">الكلمات المحظورة (كلمة في كل سطر أو مفصولة بفواصل)</label>
         <textarea id="setBannedWords" rows="4"></textarea>
         <label class="check"><input type="checkbox" id="setMaintenance">
           <span data-i18n="maintenance">وضع الصيانة</span></label>
         <button id="saveSettingsBtn" data-i18n="saveSettings">حفظ الإعدادات</button></div>
       <div class="card hidden" id="adminBackupCard"><h3 data-i18n="backup">النسخ الاحتياطي والاستعادة</h3>
         <p class="muted" data-i18n="backupNote">النسخة الآمنة بدون تجزئات كلمات المرور. النسخة الكاملة مشفرة بعبارة مرور (١٢ حرفاً+) وتشمل كل شيء.</p>
-        <label data-i18n="backupPass">عبارة مرور التشفير (للنسخة الكاملة/الاستعادة)</label>
-        <input id="backupPass" type="password">
+        <label for="backupPass" data-i18n="backupPass">عبارة مرور التشفير (للنسخة الكاملة/الاستعادة)</label>
+        <input id="backupPass" type="password" autocomplete="new-password">
         <div class="row">
           <button id="backupSafeBtn" class="ghost" data-i18n="backupSafe">⬇️ نسخة آمنة</button>
           <button id="backupFullBtn" class="ghost" data-i18n="backupFull">⬇️ نسخة كاملة مشفرة</button>
         </div>
-        <label data-i18n="restoreFile">استعادة من ملف نسخة (تستبدل البيانات عدا حسابك)</label>
+        <label for="restoreFile" data-i18n="restoreFile">استعادة من ملف نسخة (تستبدل البيانات عدا حسابك)</label>
         <input id="restoreFile" type="file" accept=".json,application/json">
         <button id="restoreBtn" class="ghost" data-i18n="restore">استعادة</button>
         <p id="backupMsg" class="muted"></p></div>
       <div class="card hidden" id="adminAdsCard"><h3 data-i18n="ads">إعلانات AdSense</h3>
         <p class="muted" data-i18n="adsNote">أدخل Publisher ID وSlot ID، أو الصق الكود الرسمي وسيُستخرج منه الرقمان فقط.</p>
-        <label data-i18n="adName">اسم الوحدة</label><input id="adName" maxlength="80">
-        <label data-i18n="placement">المكان</label>
+        <label for="adName" data-i18n="adName">اسم الوحدة</label><input id="adName" maxlength="80">
+        <label for="adPlacement" data-i18n="placement">المكان</label>
         <select id="adPlacement"><option value="home">home</option>
           <option value="chat">chat</option><option value="top">top</option></select>
-        <label>Publisher ID (ca-pub-...)</label><input id="adPublisher">
-        <label>Slot ID</label><input id="adSlot" inputmode="numeric">
-        <label data-i18n="adCode">أو الصق كود AdSense الرسمي</label><textarea id="adCode"></textarea>
+        <label for="adPublisher">Publisher ID (ca-pub-...)</label><input id="adPublisher" autocomplete="off">
+        <label for="adSlot">Slot ID</label><input id="adSlot" inputmode="numeric" autocomplete="off">
+        <label for="adCode" data-i18n="adCode">أو الصق كود AdSense الرسمي</label><textarea id="adCode" autocomplete="off"></textarea>
         <button id="addAdBtn" data-i18n="addUnit">إضافة وحدة</button>
         <div id="adminAds"></div></div>
       <div class="card hidden" id="adminAuditCard"><h3 data-i18n="audit">سجل التدقيق</h3>
-        <div id="adminAudit"></div></div>
+        <div id="adminAudit"></div><button id="adminAuditLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button></div>
     </section>
   </div>
 </main>
 
-<dialog id="dlg">
+<div id="adsConsent" class="consent hidden" role="dialog" aria-modal="false" aria-labelledby="adsConsentText">
+  <p id="adsConsentText" style="margin:0 0 12px" data-i18n="adsConsent">قد نعرض إعلانات Google AdSense لدعم صدفة المجانية. لن تُحمَّل الإعلانات أو ملفات تعريف الارتباط الخاصة بها إلا بموافقتك.</p>
+  <div class="row"><button id="adsAcceptBtn" data-i18n="adsAccept">أوافق على الإعلانات</button>
+  <button id="adsDeclineBtn" class="ghost" data-i18n="adsDecline">لا، بدون إعلانات</button></div>
+</div>
+<dialog id="dlg" aria-labelledby="dlgTitle" aria-describedby="dlgText">
   <h3 id="dlgTitle"></h3><div id="dlgText" class="muted"></div>
-  <input id="dlgInput" class="hidden">
+  <label class="sr-only" for="dlgInput" id="dlgInputLabel">Input</label><input id="dlgInput" class="hidden" autocomplete="off">
   <div class="row" style="margin-top:16px">
     <button id="dlgOk">تأكيد</button><button id="dlgCancel" class="ghost">إلغاء</button>
   </div>
 </dialog>
-<div id="toasts" aria-live="polite"></div>
+<div id="toasts" aria-live="polite" role="status"></div>
 <script>
 'use strict';
 /* Sudfa frontend — single inline script (server hashes this block for CSP).
@@ -598,6 +613,16 @@ statsLine:'المستخدمون',convsWord:'المحادثات',msgsWord:'الر
 storageWord:'التخزين',maintWord:'الصيانة',on:'مفعّلة',off:'متوقفة',removeFriendConfirm:'إزالة هذا الصديق؟',
 leaveConfirm:'مغادرة هذه الغرفة؟',deleteRoomConfirm:'حذف هذه الغرفة نهائياً؟',kickConfirm:'طرد هذا العضو؟',
 banRoomConfirm:'حظر هذا العضو من الغرفة؟',deletedUser:'مستخدم محذوف',system:'النظام',
+loadMore:'عرض المزيد',deletedMsg:'حُذفت هذه الرسالة',timeout:'انتهت مهلة الطلب، تحقق من الاتصال وحاول مجدداً',
+sessionExpired:'انتهت جلستك، سجّل الدخول مجدداً',logoutFail:'تعذر تسجيل الخروج من الخادم — ما زلت مسجلاً، حاول مجدداً',
+fileTooBig:'الملف كبير جداً (الحد ١٠ ميغابايت)',confirmPw:'أدخل كلمة مرورك للتأكيد',
+stepUpText:'هذا إجراء إداري حساس. أدخل كلمة مرور حسابك للمتابعة.',
+adsConsent:'قد نعرض إعلانات Google AdSense لدعم صدفة المجانية. لن تُحمَّل الإعلانات أو ملفات تعريف الارتباط الخاصة بها إلا بموافقتك.',
+adsAccept:'أوافق على الإعلانات',adsDecline:'لا، بدون إعلانات',
+translateDisclosure:'عند تفعيل الترجمة يُرسل نص الرسالة إلى خدمة ترجمة خارجية عبر خادم صدفة. لا تُفعّلها للرسائل الحساسة.',
+translateConfirm:'ستُرسل نصوص الرسائل المترجمة إلى خدمة ترجمة خارجية عبر خادم صدفة. تفعيل الترجمة؟',
+iosInstall:'على آيفون/آيباد: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».',
+updateNow:'تحديث متاح — حدّث الآن',updateReady:'يتوفر تحديث جديد لصدفة',
 interest_music:'موسيقى',interest_sports:'رياضة',interest_movies:'أفلام',interest_tech:'تقنية',interest_travel:'سفر',
 interest_food:'طعام',interest_books:'كتب',interest_gaming:'ألعاب',interest_art:'فن',interest_science:'علوم',
 interest_business:'أعمال',interest_comedy:'كوميديا',interest_football:'كرة قدم',interest_poetry:'شعر',
@@ -665,22 +690,46 @@ statsLine:'Users',convsWord:'Conversations',msgsWord:'Messages',openReports:'Ope
 storageWord:'Storage',maintWord:'Maintenance',on:'On',off:'Off',removeFriendConfirm:'Remove this friend?',
 leaveConfirm:'Leave this room?',deleteRoomConfirm:'Delete this room permanently?',kickConfirm:'Kick this member?',
 banRoomConfirm:'Ban this member from the room?',deletedUser:'Deleted user',system:'System',
+loadMore:'Load more',deletedMsg:'This message was deleted',timeout:'Request timed out — check your connection and retry',
+sessionExpired:'Your session expired — please log in again',logoutFail:'Server logout failed — you are still signed in, please retry',
+fileTooBig:'File is too large (10 MB limit)',confirmPw:'Enter your password to confirm',
+stepUpText:'This is a sensitive admin action. Enter your account password to continue.',
+adsConsent:'We may show Google AdSense ads to support free Sudfa. Ads and their cookies load only with your consent.',
+adsAccept:'Allow ads',adsDecline:'No ads',
+translateDisclosure:'When translation is on, message text is sent to an external translation service via the Sudfa server. Do not enable it for sensitive messages.',
+translateConfirm:'Translated message text will be sent to an external translation service via the Sudfa server. Enable translation?',
+iosInstall:'On iPhone/iPad: tap Share in Safari, then “Add to Home Screen”.',
+updateNow:'Update available — update now',updateReady:'A new Sudfa update is available',
 interest_music:'Music',interest_sports:'Sports',interest_movies:'Movies',interest_tech:'Tech',interest_travel:'Travel',
 interest_food:'Food',interest_books:'Books',interest_gaming:'Gaming',interest_art:'Art',interest_science:'Science',
 interest_business:'Business',interest_comedy:'Comedy',interest_football:'Football',interest_poetry:'Poetry',
 interest_history:'History',interest_nature:'Nature',
 ice_general:'General 💬',ice_fun:'Fun 😄',ice_deep:'Deep 🌌',ice_choice:'Would you rather 🤔',ice_travel:'Travel ✈️',ice_food:'Food 🍕'}};
 
-let lang=localStorage.getItem('sudfa_lang')==='en'?'en':'ar';
+/* M11: safe storage — corrupt/blocked localStorage must never break boot. */
+const store={
+  get(k){try{return store.get(k);}catch(e){return null;}},
+  set(k,v){try{store.set(k,v);}catch(e){}},
+  remove(k){try{localStorage.removeItem(k);}catch(e){}},
+  getJSON(k,fallback){try{const v=JSON.parse(store.get(k)||'null');return v==null?fallback:v;}
+    catch(e){store.remove(k);return fallback;}}
+};
+let lang=store.get('sudfa_lang')==='en'?'en':'ar';
 const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
 let me=null,cfg=null,profile=null,currentTab='home';
 let currentConv=null,currentOther=null,convKind='random',chatEnded=false,replyTo=null;
 let msgCache=new Map(),translations=new Map(),shownTrans=new Set();
 let pollTimer=null,matchTimer=null,notifTimer=null,pollDelay=2000,lastTypingSent=0,waiting=false;
 let currentRoom=null,roomPollTimer=null,roomLastId=0,roomMsgIds=new Set();
-let prefInterests=new Set(JSON.parse(localStorage.getItem('sudfa_pref_interests')||'[]'));
+let msgCursor=0,msgHasMore=false,msgPollInFlight=false,roomPollInFlight=false,roomHasMore=false;
+let deletedMsgIds=new Set(),deletedRoomMsgIds=new Set();
+let convOffset=0,convItems=[],notifLimit=50,adminUsersOffset=0,adminReportsOffset=0,adminAuditOffset=0;
+let pendingAds=[],adsConsent=store.get('sudfa_ads_consent'); /* '1'|'0'|null */
+const eid=id=>encodeURIComponent(String(id??'')); /* encodeURIComponent every path ID */
+let prefInterests=new Set((()=>{const v=store.getJSON('sudfa_pref_interests',[]);
+  return Array.isArray(v)?v.filter(i=>INTERESTS.includes(i)):[];})());
 let profileInterests=new Set(),selectedColor=COLORS[0],deferredInstall=null;
-let autoTranslate=localStorage.getItem('sudfa_auto_translate')==='1';
+let autoTranslate=store.get('sudfa_auto_translate')==='1';
 const $=id=>document.getElementById(id);
 /* Escape EVERY user-controlled string before innerHTML. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -693,14 +742,36 @@ const fmtDate=ts=>{if(!ts)return'';const d=new Date(typeof ts==='number'&&ts<1e1
   return isNaN(d)?'':d.toLocaleDateString(lang==='ar'?'ar':'en');};
 const clientMsgId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 
+const inflight=new Map(); /* double-click / duplicate-poll guard */
+let sessionExpiryHandled=false;
 async function api(path,opts={}){
   const method=(opts.method||'GET').toUpperCase();
-  const headers={'Content-Type':'application/json',...(opts.headers||{})};
-  if(method!=='GET')headers['X-Sudfa-Request']='1'; /* CSRF header on every mutation */
-  const r=await fetch(path,{...opts,method,headers});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(d.error||(t('error')+' '+r.status));e.status=r.status;throw e;}
-  return d;
+  const key=method+' '+path+' '+(opts.body||'');
+  if(inflight.has(key))return inflight.get(key);
+  const run=(async()=>{
+    const headers={'Content-Type':'application/json',...(opts.headers||{})};
+    if(method!=='GET')headers['X-Sudfa-Request']='1'; /* CSRF header on every mutation */
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),opts.timeout||15000);
+    let r;
+    try{
+      r=await fetch(path,{...opts,method,headers,cache:'no-store',
+        credentials:'same-origin',signal:opts.signal||ctrl.signal});
+    }catch(e){
+      if(e&&e.name==='AbortError'){const err=new Error(t('timeout'));err.code='timeout';throw err;}
+      throw e;
+    }finally{clearTimeout(timer);}
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      const e=new Error(d.error||(t('error')+' '+r.status));e.status=r.status;
+      if(r.status===401&&me&&!sessionExpiryHandled&&
+         !/^\/api\/(me|login|register|config)/.test(path))handleSessionExpired();
+      throw e;
+    }
+    return d;
+  })();
+  inflight.set(key,run);
+  try{return await run;}finally{inflight.delete(key);}
 }
 const post=(path,body)=>api(path,{method:'POST',body:JSON.stringify(body||{})});
 const put=(path,body)=>api(path,{method:'PUT',body:JSON.stringify(body||{})});
@@ -712,32 +783,69 @@ function toast(msg,kind=''){
   el.className='toast '+kind;el.textContent=msg;box.appendChild(el);
   setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300);},3600);
 }
-function dialog({title,text='',input=false,placeholder='',html=false}){
+function dialog({title,text='',input=false,placeholder='',html=false,inputType='text',autocomplete='off',initialValue=''}){
   return new Promise(resolve=>{
     $('dlgTitle').textContent=title;
     if(html)$('dlgText').innerHTML=text;else $('dlgText').textContent=text;
     const inp=$('dlgInput');inp.classList.toggle('hidden',!input);
-    inp.value='';inp.placeholder=placeholder;inp.type=input&&/password|مرور/.test(title)?'password':'text';
+    /* M10: type is explicit from the caller, never guessed from the title. */
+    inp.value=initialValue||'';inp.placeholder=placeholder;
+    inp.type=input?inputType:'text';inp.autocomplete=autocomplete;
+    $('dlgInputLabel').textContent=placeholder||title;
     $('dlgOk').textContent=t('confirm');$('dlgCancel').textContent=t('cancel');
     const dlg=$('dlg');if(!dlg.open)dlg.showModal();
     if(input)setTimeout(()=>inp.focus(),50);
-    $('dlgOk').onclick=()=>{dlg.close();resolve(input?inp.value:true);};
-    $('dlgCancel').onclick=()=>{dlg.close();resolve(null);};
-    dlg.oncancel=()=>resolve(null);
+    let settled=false;
+    const finish=v=>{if(settled)return;settled=true;
+      inp.value=''; /* clear secret from DOM on any close path */
+      if(dlg.open)dlg.close();resolve(v);};
+    $('dlgOk').onclick=()=>finish(input?inp.value:true);
+    $('dlgCancel').onclick=()=>finish(null);
+    dlg.oncancel=()=>finish(null);
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(input?inp.value:true);}};
   });
+}
+/* Step-up: destructive admin actions prompt for the account password and
+   send it as confirm_password (backend enforces it). */
+async function confirmPassword(title){
+  const pw=await dialog({title:title||t('confirmPw'),text:t('stepUpText'),input:true,
+    inputType:'password',autocomplete:'current-password',placeholder:t('confirmPw')});
+  return pw||null;
+}
+function clearSecrets(){
+  for(const id of ['password','curPw','newPw','backupPass','dlgInput','adCode']){
+    const el=$(id);if(el)el.value='';
+  }
+}
+function clearUserPrefs(){
+  /* user-specific prefs never survive logout / account switch (lang is kept) */
+  for(const k of ['sudfa_pref_country','sudfa_pref_language','sudfa_pref_interests',
+                  'sudfa_auto_translate','sudfa_ads_consent'])store.remove(k);
+  prefInterests=new Set();autoTranslate=false;adsConsent=null;pendingAds=[];
+  translations.clear();shownTrans.clear();msgCache.clear();
+  deletedMsgIds.clear();deletedRoomMsgIds.clear();convItems=[];convOffset=0;
+  clearSecrets();updateTranslateBtn();
+}
+function handleSessionExpired(){
+  sessionExpiryHandled=true;
+  me=null;profile=null;currentConv=null;currentRoom=null;
+  clearInterval(notifTimer);clearInterval(matchTimer);
+  clearTimeout(pollTimer);clearTimeout(roomPollTimer);
+  clearUserPrefs();clearAds();showAuth();
+  toast(t('sessionExpired'),'error');
 }
 const emptyState=(icon,text)=>`<div class="empty"><span class="e-icon">${icon}</span>${esc(text)}</div>`;
 const skeletons=n=>Array.from({length:n||3},()=>'<div class="skeleton"></div>').join('');
 function avatarHTML(user,size){
   const color=user&&user.avatar_color&&/^#[0-9a-fA-F]{3,8}$/.test(user.avatar_color)?user.avatar_color:'';
   const style=(color?`background:${esc(color)};`:'')+(size?`width:${size}px;height:${size}px;min-width:${size}px;font-size:${Math.round(size*.42)}px`:'');
-  return `<div class="avatar" style="${style}">${initial(user&&user.username)}`+
-    `<span class="dot${user&&user.online?'':' off'}"></span></div>`;
+  return `<span class="avatar" style="${style}" aria-hidden="true">${initial(user&&user.username)}`+
+    `<span class="dot${user&&user.online?'':' off'}"></span></span>`;
 }
-function userLine(u){
+function userLine(u){ /* plain text — callers escape exactly once */
   if(!u)return'';
-  const bits=[`${flag(u.country)} ${esc(u.country||t('other'))}`];
-  if(u.language)bits.push(esc(langName(u.language)));
+  const bits=[`${flag(u.country)} ${u.country||t('other')}`];
+  if(u.language)bits.push(langName(u.language));
   bits.push(u.online?'🟢 '+t('online'):'⚪ '+t('offlineUser'));
   return bits.join(' · ');
 }
@@ -773,11 +881,11 @@ function fillLanguageSelect(el,anyLabel,keep){
 }
 function renderChips(el,selected,onToggle){
   el.innerHTML=INTERESTS.map(i=>
-    `<button type="button" class="chip${selected.has(i)?' on':''}" data-interest="${i}">${esc(t('interest_'+i))}</button>`).join('');
+    `<button type="button" class="chip${selected.has(i)?' on':''}" data-interest="${i}" aria-pressed="${selected.has(i)}">${esc(t('interest_'+i))}</button>`).join('');
   el.querySelectorAll('[data-interest]').forEach(b=>b.onclick=()=>{
     const i=b.dataset.interest;
     selected.has(i)?selected.delete(i):selected.add(i);
-    b.classList.toggle('on');if(onToggle)onToggle();
+    b.classList.toggle('on');b.setAttribute('aria-pressed',selected.has(i));if(onToggle)onToggle();
   });
 }
 function renderIceCats(){
@@ -788,7 +896,7 @@ function renderIceCats(){
 }
 function applyLang(newLang,rerender=true){
   lang=newLang==='en'?'en':'ar';
-  localStorage.setItem('sudfa_lang',lang);
+  store.set('sudfa_lang',lang);
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
@@ -808,17 +916,34 @@ function applyLang(newLang,rerender=true){
     $('authTitle').textContent=t('welcome')+' '+(cfg.siteName||'صدفة')+' ✨';
   }
   renderChips($('prefInterests'),prefInterests,()=>
-    localStorage.setItem('sudfa_pref_interests',JSON.stringify([...prefInterests])));
+    store.set('sudfa_pref_interests',JSON.stringify([...prefInterests])));
   renderChips($('pfInterests'),profileInterests);
   renderIceCats();
   updateTranslateBtn();
   if(rerender&&me){renderWho();loadConvs(true);loadFriends(true);loadRooms(true);renderProfile();loadNotifications(true);}
 }
-/* Structured AdSense units only (existing pattern; no pasted code runs). */
+/* M13 AdSense: structured units only, loaded ONLY after explicit consent
+   and ONLY inside the signed-in app (never on auth screens). One push per unit. */
+function clearAds(){
+  for(const place of ['top','home','chat']){const b=$('ad-'+place);if(b)b.innerHTML='';}
+  const c=$('adsConsent');if(c)c.classList.add('hidden');
+}
+function pushAds(){
+  document.querySelectorAll('ins.adsbygoogle:not([data-ads-pushed])').forEach(ins=>{
+    ins.dataset.adsPushed='1';
+    try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}
+  });
+}
 function renderAds(ads){
+  if(ads)pendingAds=Array.isArray(ads)?ads:[];
+  const units=pendingAds.filter(a=>a&&/^ca-pub-\d+$/.test(a.publisher_id||'')&&/^\d+$/.test(String(a.slot_id||'')));
+  clearAds();
+  if(!me||!units.length)return;               /* auth screen: no script, no units */
+  if(adsConsent===null){$('adsConsent').classList.remove('hidden');return;}
+  if(adsConsent!=='1')return;                  /* declined */
   for(const place of ['top','home','chat']){
-    const box=$('ad-'+place);box.innerHTML='';
-    for(const ad of (ads||[]).filter(a=>a.placement===place)){
+    const box=$('ad-'+place);if(!box)continue;
+    for(const ad of units.filter(a=>a.placement===place)){
       const ins=document.createElement('ins');
       ins.className='adsbygoogle';ins.style.display='block';
       ins.dataset.adClient=ad.publisher_id;ins.dataset.adSlot=ad.slot_id;
@@ -826,29 +951,32 @@ function renderAds(ads){
       box.appendChild(ins);
     }
   }
-  const units=(ads||[]).filter(a=>a.publisher_id);
-  if(units.length&&!document.getElementById('adsenseScript')){
-    const s=document.createElement('script');s.id='adsenseScript';s.async=true;
-    s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+
+  let script=document.getElementById('adsenseScript');
+  if(!script){
+    script=document.createElement('script');script.id='adsenseScript';script.async=true;
+    script.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+
       encodeURIComponent(units[0].publisher_id);
-    s.crossOrigin='anonymous';document.head.appendChild(s);
-  }
-  if(units.length){try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}}
+    script.crossOrigin='anonymous';
+    script.onload=pushAds;
+    document.head.appendChild(script);
+  }else pushAds();
 }
+$('adsAcceptBtn').onclick=()=>{adsConsent='1';store.set('sudfa_ads_consent','1');renderAds();};
+$('adsDeclineBtn').onclick=()=>{adsConsent='0';store.set('sudfa_ads_consent','0');clearAds();};
 async function init(){
   applyLang(lang,false);
   try{
     cfg=await api('/api/config');
     applyLang(lang,false);
-    const prefC=localStorage.getItem('sudfa_pref_country')||'';
-    const prefL=localStorage.getItem('sudfa_pref_language')||'';
+    const prefC=store.get('sudfa_pref_country')||'';
+    const prefL=store.get('sudfa_pref_language')||'';
     if(prefC)$('prefCountry').value=prefC;
     if(prefL)$('prefLanguage').value=prefL;
     if(cfg.announcement){$('announcement').textContent=cfg.announcement;
       $('announcement').classList.remove('hidden');}
     if(cfg.maintenance){$('announcement').textContent=t('maintenanceOn');
       $('announcement').classList.remove('hidden');}
-    renderAds(cfg.ads);
+    pendingAds=Array.isArray(cfg.ads)?cfg.ads:[]; /* ads wait for auth+consent */
     const {user}=await api('/api/me');me=user;
     if(me&&me.banned){showAuth();$('authErr').textContent=t('banned');}
     else if(me)await enterApp();
@@ -860,7 +988,7 @@ async function init(){
   }finally{$('loader').classList.add('hidden');}
 }
 function showAuth(){$('auth').classList.remove('hidden');$('app').classList.add('hidden');
-  $('bellBtn').classList.add('hidden');}
+  $('bellBtn').classList.add('hidden');clearAds();clearSecrets();}
 function hasPerm(p){return !!(me&&(me.permissions||[]).includes(p));}
 function renderWho(){
   $('who').textContent=me?me.username+(me.country?` ${flag(me.country)} ${me.country}`:''):'';
@@ -869,7 +997,7 @@ async function enterApp(){
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
   $('bellBtn').classList.remove('hidden');
   $('adminTab').classList.toggle('hidden',!(me.permissions||[]).length);
-  renderWho();switchTab('home');
+  sessionExpiryHandled=false;renderWho();switchTab('home');renderAds();
   await loadProfile(true);
   loadConvs();loadFriends(true);loadRooms(true);loadNotifications(true);
   clearInterval(notifTimer);
@@ -877,19 +1005,28 @@ async function enterApp(){
 }
 async function authAction(kind){
   $('authErr').textContent='';
-  const btn=kind==='login'?$('loginBtn'):$('registerBtn');btn.disabled=true;
+  const btn=kind==='login'?$('loginBtn'):$('registerBtn');
+  $('loginBtn').disabled=true;$('registerBtn').disabled=true;
   try{
     const d=await post('/api/'+kind,{username:$('username').value.trim(),
       password:$('password').value,country:$('country').value});
     me=d.user;toast(t('welcome')+' '+(cfg&&cfg.siteName||'صدفة')+' 🎉','ok');
     await enterApp();
   }catch(e){$('authErr').textContent=e.message;}
-  finally{btn.disabled=false;}
+  finally{$('password').value='';$('loginBtn').disabled=false;$('registerBtn').disabled=false;}
 }
 $('loginBtn').onclick=()=>authAction('login');
 $('registerBtn').onclick=()=>authAction('register');
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')authAction('login');});
-$('logoutBtn').onclick=async()=>{try{await post('/api/logout');}catch(e){}location.reload();};
+async function doLogout(path){
+  try{await post(path);}
+  catch(e){ /* failure: stay signed in and say so — never fake a logout */
+    $('accountMsg').textContent=t('logoutFail')+' ('+e.message+')';
+    toast(t('logoutFail'),'error');return;
+  }
+  clearUserPrefs();clearAds();me=null;location.reload();
+}
+$('logoutBtn').onclick=()=>doLogout('/api/logout');
 $('langBtn').onclick=()=>applyLang(lang==='ar'?'en':'ar');
 $('setUiLang').onchange=e=>applyLang(e.target.value);
 
@@ -898,9 +1035,12 @@ const TABS=['home','chats','friends','rooms','roomchat','profile','settings','ch
 function switchTab(name){
   currentTab=name;
   TABS.forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==name));
-  document.querySelectorAll('#tabs [data-tab]').forEach(b=>
-    b.classList.toggle('active',b.dataset.tab===name||
-      (name==='chat'&&b.dataset.tab==='chats')||(name==='roomchat'&&b.dataset.tab==='rooms')));
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{
+    const on=b.dataset.tab===name||(name==='chat'&&b.dataset.tab==='chats')||
+      (name==='roomchat'&&b.dataset.tab==='rooms');
+    b.classList.toggle('active',on);
+    if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
   if(name!=='chat'){clearTimeout(pollTimer);}
   if(name!=='roomchat'){clearTimeout(roomPollTimer);}
   if(name==='chats')loadConvs();
@@ -922,8 +1062,8 @@ function setWaiting(on,text){
 }
 async function startMatch(forceNew=false){
   const country=$('prefCountry').value,language=$('prefLanguage').value;
-  localStorage.setItem('sudfa_pref_country',country);
-  localStorage.setItem('sudfa_pref_language',language);
+  store.set('sudfa_pref_country',country);
+  store.set('sudfa_pref_language',language);
   setWaiting(true,t('searching'));
   $('matchState').textContent='';
   try{
@@ -953,30 +1093,35 @@ $('cancelMatchBtn').onclick=async()=>{
 };
 
 /* ---------------- conversations list ---------------- */
-async function loadConvs(silent){
+async function loadConvs(silent,append){
   if(!me)return;
   const box=$('convList');
+  if(!append){convOffset=0;convItems=[];}
   if(!silent&&!box.children.length)box.innerHTML=skeletons(3);
   try{
-    const d=await api('/api/conversations?limit=50');
-    const conversations=asArray(d,'conversations');
-    const unreadTotal=conversations.reduce((a,c)=>a+(c.unread||0),0);
+    const d=await api(`/api/conversations?limit=50&offset=${convOffset}`);
+    const batch=asArray(d,'conversations');
+    convItems=append?convItems.concat(batch):batch;
+    convOffset=convItems.length;
+    $('convLoadMore').classList.toggle('hidden',batch.length<50);
+    const unreadTotal=convItems.reduce((a,c)=>a+(Number(c.unread)||0),0);
     $('chatsBadge').textContent=unreadTotal;$('chatsBadge').classList.toggle('hidden',!unreadTotal);
-    if(!conversations.length){box.innerHTML=emptyState('💬',t('noChats'));return;}
-    box.innerHTML=conversations.map(c=>{
+    if(!convItems.length){box.innerHTML=emptyState('💬',t('noChats'));return;}
+    box.innerHTML=convItems.map(c=>{
       const o=c.other||{username:t('deletedUser')};
-      return `<div class="item" data-conv="${esc(c.id)}"><div class="row">${avatarHTML(o)}
-        <div class="grow"><b>${esc(o.username)}</b> ${c.unread?`<span class="pill">${esc(c.unread)}</span>`:''}
-        <div class="muted small">${esc(userLine(o))}</div>
-        <div class="muted small">${esc(c.last?c.last.body:'')} ${c.last?'· '+esc(fmtTime(c.last.created_at)):''}</div></div>
+      return `<button type="button" class="item" data-conv="${esc(c.id)}"><span class="row">${avatarHTML(o)}
+        <span class="grow"><b dir="auto">${esc(o.username)}</b> ${c.unread?`<span class="pill">${esc(c.unread)}</span>`:''}
+        <span class="muted small" style="display:block">${esc(userLine(o))}</span>
+        <span class="muted small" dir="auto" style="display:block">${esc(c.last?c.last.body:'')} ${c.last?'· '+esc(fmtTime(c.last.created_at)):''}</span></span>
         <span class="pill${c.status==='active'?'':' purple'}">${esc(c.kind==='friend'?'👥 ':'')}${c.status==='active'?t('active'):t('ended')}</span>
-        </div></div>`;}).join('');
+        </span></button>`;}).join('');
     box.querySelectorAll('[data-conv]').forEach(el=>el.onclick=()=>{
-      const c=conversations.find(x=>String(x.id)===el.dataset.conv);
+      const c=convItems.find(x=>String(x.id)===el.dataset.conv);
       if(c)openConv(c);});
     $('convErr').textContent='';
   }catch(e){if(!silent)$('convErr').textContent=e.message;}
 }
+$('convLoadMore').onclick=()=>loadConvs(false,true);
 $('refreshChats').onclick=()=>loadConvs();
 
 /* ---------------- chat ---------------- */
@@ -986,6 +1131,7 @@ function openConv(conv){
   convKind=conv.kind||conv.type||'random';
   chatEnded=conv.status&&conv.status!=='active';
   replyTo=null;msgCache.clear();translations.clear();shownTrans.clear();
+  msgCursor=0;msgHasMore=false;deletedMsgIds.clear();$('msgsLoadMore').classList.add('hidden');
   pollDelay=2000;$('msgs').innerHTML=skeletons(2);$('chatErr').textContent='';
   $('emojiPop').classList.add('hidden');$('icePop').classList.add('hidden');
   updateReplyBar();renderChatHead();updateEndedUI();
@@ -993,7 +1139,12 @@ function openConv(conv){
   setWaiting(false);
   switchTab('chat');
   clearTimeout(pollTimer);
-  const loop=async()=>{await pollMsgs();if(currentTab==='chat')pollTimer=setTimeout(loop,pollDelay);};
+  const loop=async()=>{
+    if(currentTab!=='chat')return;
+    if(document.hidden){pollTimer=setTimeout(loop,5000);return;} /* pause when hidden */
+    await pollMsgs();
+    if(currentTab==='chat')pollTimer=setTimeout(loop,msgHasMore?300:pollDelay);
+  };
   loop();
   setTimeout(()=>$('msgInput').focus(),150);
 }
@@ -1020,42 +1171,80 @@ function ticksHTML(m){
   if(m.delivered_at)return`<span class="ticks" title="delivered">✓✓</span>`;
   return`<span class="ticks" title="sent">✓</span>`;
 }
+const transKey=m=>`${currentConv}:${m.id}:${lang}`; /* per-message translation cache */
+const isDeletedMsg=m=>!!(m&&(m.deleted||m.is_deleted||m.deleted_at))||deletedMsgIds.has(m&&m.id);
 function msgHTML(m){
+  if(isDeletedMsg(m))
+    return `<div class="msg deleted" data-msg="${esc(m.id)}"><div dir="auto">🚫 ${esc(t('deletedMsg'))}</div></div>`;
   if(m.kind==='system'||m.sender_id==null&&m.kind)
-    return `<div class="msg system">${esc(m.body)}</div>`;
+    return `<div class="msg system" data-msg="${esc(m.id)}"><span dir="auto">${esc(m.body)}</span></div>`;
   const mine=m.sender_id===me.id;
   const quoted=m.reply_to_id?msgCache.get(m.reply_to_id):null;
-  const trans=translations.get(m.id);
-  const showT=trans&&shownTrans.has(m.id);
+  const trans=translations.get(transKey(m));
+  const showT=trans&&shownTrans.has(transKey(m));
   return `<div class="msg${mine?' me':''}" data-msg="${esc(m.id)}">
-    ${quoted?`<div class="quote">${esc(quoted.sender_id===me.id?t('you'):(currentOther||{}).username||'')}: ${esc(String(quoted.body).slice(0,120))}</div>`:''}
-    <div>${esc(m.body)}</div>
-    ${showT?`<div class="translation">🌐 ${esc(trans)}</div>`:''}
+    ${quoted&&!isDeletedMsg(quoted)?`<div class="quote" dir="auto">${esc(quoted.sender_id===me.id?t('you'):(currentOther||{}).username||'')}: ${esc(String(quoted.body).slice(0,120))}</div>`:''}
+    <div dir="auto">${esc(m.body)}</div>
+    ${showT?`<div class="translation" dir="auto">🌐 ${esc(trans)}</div>`:''}
     <div class="meta"><span>${esc(fmtTime(m.created_at))}</span>${ticksHTML(m)}</div>
     <div class="acts">
-      <button data-act="reply" data-id="${esc(m.id)}">↩️ ${esc(t('reply'))}</button>
-      <button data-act="copy" data-id="${esc(m.id)}">📋 ${esc(t('copy'))}</button>
-      <button data-act="translate" data-id="${esc(m.id)}">🌐 ${esc(showT?t('hideTranslation'):t('showTranslation'))}</button>
+      <button type="button" data-act="reply" data-id="${esc(m.id)}">↩️ ${esc(t('reply'))}</button>
+      <button type="button" data-act="copy" data-id="${esc(m.id)}">📋 ${esc(t('copy'))}</button>
+      <button type="button" data-act="translate" data-id="${esc(m.id)}" aria-pressed="${!!showT}">🌐 ${esc(showT?t('hideTranslation'):t('showTranslation'))}</button>
     </div></div>`;
 }
-function renderMsgs(list){
+function refreshMsgEl(m){ /* replace ONE message node, never rebuild the list */
+  const box=$('msgs');
+  const el=box.querySelector(`[data-msg="${CSS.escape(String(m.id))}"]`);
+  if(el){const tmp=document.createElement('div');tmp.innerHTML=msgHTML(m);
+    el.replaceWith(tmp.firstElementChild);}
+}
+function appendMsgs(list){
   const box=$('msgs');
   const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
-  const prevCount=msgCache.size;
-  for(const m of list)msgCache.set(m.id,m);
-  box.innerHTML=list.length?list.map(msgHTML).join(''):emptyState('💬',t('icebreaker')+' 🧊');
-  box.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>msgAction(b.dataset.act,Number(b.dataset.id)||b.dataset.id));
-  if(nearBottom||list.length>prevCount)box.scrollTop=box.scrollHeight;
+  const fresh=[];
+  for(const m of list){
+    const known=msgCache.has(m.id);
+    msgCache.set(m.id,m);
+    if(isDeletedMsg(m)){deletedMsgIds.add(m.id);
+      translations.delete(transKey(m));shownTrans.delete(transKey(m));
+      if(known)refreshMsgEl(m);else fresh.push(m);
+    }else if(!known)fresh.push(m);
+    else refreshMsgEl(m); /* ticks/translation state for that node only */
+  }
+  if(fresh.length){
+    if(!box.querySelector('[data-msg]'))box.innerHTML='';
+    box.insertAdjacentHTML('beforeend',fresh.map(msgHTML).join(''));
+  }else if(!msgCache.size&&!box.querySelector('[data-msg]')){
+    box.innerHTML=emptyState('💬',t('icebreaker')+' 🧊');
+  }
+  if(nearBottom&&fresh.length)box.scrollTop=box.scrollHeight;
 }
-async function pollMsgs(){
-  if(!currentConv)return;
+/* one delegated listener for all message actions */
+$('msgs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  msgAction(b.dataset.act,Number(b.dataset.id)||b.dataset.id);
+});
+$('msgsLoadMore').onclick=()=>pollMsgs(true);
+async function pollMsgs(force){
+  if(!currentConv||msgPollInFlight)return;
+  if(document.hidden&&!force)return; /* M17: no polling while hidden */
+  msgPollInFlight=true;
+  const convAtStart=currentConv;
   try{
-    /* since=0 so delivered/read ticks on older own messages refresh too */
-    const d=await api(`/api/conversations/${currentConv}/messages?since=0&limit=200`);
+    const d=await api(`/api/conversations/${eid(currentConv)}/messages?since=${msgCursor}&limit=100`);
+    if(convAtStart!==currentConv)return;
     const list=asArray(d,'messages');
-    const newIncoming=list.filter(m=>m.sender_id!==me.id&&!msgCache.has(m.id));
-    renderMsgs(list);
-    pollDelay=list.length&&newIncoming.length?2000:Math.min(5000,pollDelay+400);
+    const newIncoming=list.filter(m=>m.sender_id!==me.id&&!msgCache.has(m.id)&&!isDeletedMsg(m));
+    for(const m of list)msgCursor=Math.max(msgCursor,Number(m.id)||0);
+    msgHasMore=list.length>=100;
+    $('msgsLoadMore').classList.toggle('hidden',!msgHasMore);
+    appendMsgs(list);
+    if(newIncoming.length){ /* partner is active: own earlier ticks are read */
+      document.querySelectorAll('#msgs .msg.me .ticks').forEach(el=>{
+        el.textContent='✓✓';el.classList.add('read');});
+    }
+    pollDelay=newIncoming.length?2000:Math.min(5000,pollDelay+400);
     $('typingState').innerHTML=d.typing?
       `<span>${esc(t('typing'))}</span><i></i><i></i><i></i>`:'';
     if(d.other){currentOther={...currentOther,...d.other};renderChatHead();}
@@ -1064,6 +1253,7 @@ async function pollMsgs(){
     if(status&&status!=='active'&&!chatEnded){chatEnded=true;updateEndedUI();loadConvs(true);}
     if(autoTranslate)for(const m of newIncoming.slice(-5))translateMsg(m.id,true);
   }catch(e){$('chatErr').textContent=e.message;pollDelay=5000;}
+  finally{msgPollInFlight=false;}
 }
 async function msgAction(act,id){
   const m=msgCache.get(id)||msgCache.get(Number(id));
@@ -1081,43 +1271,57 @@ function updateReplyBar(){
 }
 $('replyCancel').onclick=()=>{replyTo=null;updateReplyBar();};
 async function translateMsg(id,silent){
-  const m=msgCache.get(id);if(!m)return;
-  if(translations.has(id)&&!silent){
-    shownTrans.has(id)?shownTrans.delete(id):shownTrans.add(id);
-    renderMsgs([...msgCache.values()]);return;
+  const m=msgCache.get(id);if(!m||isDeletedMsg(m))return;
+  const key=transKey(m);
+  if(translations.has(key)){
+    if(!silent){shownTrans.has(key)?shownTrans.delete(key):shownTrans.add(key);refreshMsgEl(m);}
+    return;
   }
-  if(translations.has(id))return;
   try{
     const d=await post('/api/translate',{text:m.body,target:lang});
     const text=d.translated||d.translation||d.text;
     if(!text)throw new Error(t('translateFail'));
-    translations.set(id,text);shownTrans.add(id);
-    renderMsgs([...msgCache.values()]);
+    translations.set(key,text);shownTrans.add(key);
+    if(currentConv&&msgCache.has(id))refreshMsgEl(m);
   }catch(e){if(!silent)toast(e.status===404?t('translateFail'):e.message,'error');}
 }
+async function setAutoTranslate(on){
+  if(on&&!autoTranslate){ /* M14 disclosure before any text leaves the chat */
+    if(!await dialog({title:t('translate'),text:t('translateConfirm')})){
+      updateTranslateBtn();return false;
+    }
+  }
+  autoTranslate=!!on;
+  store.set('sudfa_auto_translate',autoTranslate?'1':'0');
+  updateTranslateBtn();
+  if(autoTranslate)[...msgCache.values()].filter(m=>m.sender_id!==me.id&&!isDeletedMsg(m))
+    .slice(-8).forEach(m=>translateMsg(m.id,true));
+  return true;
+}
 function updateTranslateBtn(){
-  $('translateToggleBtn').style.opacity=autoTranslate?'1':'.65';
+  $('translateToggleBtn').setAttribute('aria-pressed',String(!!autoTranslate));
+  $('translateToggleBtn').classList.toggle('cyan',!!autoTranslate);
   $('setAutoTranslate').checked=autoTranslate;
 }
-$('translateToggleBtn').onclick=()=>{
-  autoTranslate=!autoTranslate;
-  localStorage.setItem('sudfa_auto_translate',autoTranslate?'1':'0');
-  updateTranslateBtn();toast(autoTranslate?t('autoOn'):t('autoOff'),'ok');
-  if(autoTranslate)[...msgCache.values()].filter(m=>m.sender_id!==me.id).slice(-8)
-    .forEach(m=>translateMsg(m.id,true));
+$('translateToggleBtn').onclick=async()=>{
+  const on=!autoTranslate;
+  if(await setAutoTranslate(on))toast(on?t('autoOn'):t('autoOff'),'ok');
 };
+let sendingMsg=false;
 async function sendMsg(){
+  if(sendingMsg)return;
   const body=$('msgInput').value.trim();
   if(!body||!currentConv||chatEnded)return;
+  sendingMsg=true;
   $('msgInput').value='';$('sendBtn').disabled=true;
   const payload={body,client_msg_id:clientMsgId()};
   if(replyTo)payload.reply_to_id=replyTo.id;
   try{
-    await post(`/api/conversations/${currentConv}/messages`,payload);
+    await post(`/api/conversations/${eid(currentConv)}/messages`,payload);
     replyTo=null;updateReplyBar();$('chatErr').textContent='';
     pollDelay=2000;await pollMsgs();
   }catch(e){$('msgInput').value=body;$('chatErr').textContent=e.message;toast(e.message,'error');}
-  finally{$('sendBtn').disabled=chatEnded;$('msgInput').focus();}
+  finally{sendingMsg=false;$('sendBtn').disabled=chatEnded;$('msgInput').focus();}
 }
 $('sendBtn').onclick=sendMsg;
 $('msgInput').addEventListener('keydown',e=>{
@@ -1125,10 +1329,10 @@ $('msgInput').addEventListener('keydown',e=>{
 $('msgInput').addEventListener('input',()=>{
   const now=Date.now();
   if(currentConv&&!chatEnded&&now-lastTypingSent>3000){lastTypingSent=now;
-    post(`/api/conversations/${currentConv}/typing`).catch(()=>{});}
+    post(`/api/conversations/${eid(currentConv)}/typing`).catch(()=>{});}
 });
 function emojiPopHTML(){return `<div class="emoji-grid">${EMOJIS.map(e=>
-  `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div>`;}
+  `<button type="button" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`;}
 function wireEmoji(pop,input){
   pop.innerHTML=emojiPopHTML();
   pop.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>{
@@ -1141,7 +1345,7 @@ $('iceBtn').onclick=()=>{$('icePop').classList.toggle('hidden');$('emojiPop').cl
 async function sendIcebreaker(category){
   $('icePop').classList.add('hidden');
   if(!currentConv)return;
-  const d=await soft(()=>post(`/api/conversations/${currentConv}/icebreaker`,{category}),null);
+  const d=await soft(()=>post(`/api/conversations/${eid(currentConv)}/icebreaker`,{category}),null);
   if(d===null){ /* fallback: fetch a question and prefill */
     const q=await soft(()=>api('/api/icebreaker?category='+encodeURIComponent(category)),null);
     const text=q&&(q.question||q.text||(q.icebreaker&&(q.icebreaker.text||q.icebreaker.question)));
@@ -1154,12 +1358,12 @@ async function sendIcebreaker(category){
 }
 $('addFriendBtn').onclick=async()=>{
   if(!currentConv)return;
-  const d=await soft(()=>post(`/api/conversations/${currentConv}/friend-request`),null);
+  const d=await soft(()=>post(`/api/conversations/${eid(currentConv)}/friend-request`),null);
   if(d!==null){toast(t('friendReqSent'),'ok');$('addFriendBtn').classList.add('hidden');}
 };
 $('chatOtherBox').onclick=()=>{if(currentOther&&currentOther.id)showUserProfile(currentOther.id);};
 async function endCurrent(){
-  try{if(currentConv&&!chatEnded)await post(`/api/conversations/${currentConv}/end`);}catch(e){}
+  try{if(currentConv&&!chatEnded)await post(`/api/conversations/${eid(currentConv)}/end`);}catch(e){}
   chatEnded=true;updateEndedUI();
 }
 $('endBtn').onclick=async()=>{
@@ -1171,13 +1375,13 @@ $('searchNewBtn').onclick=()=>{switchTab('home');startMatch(true);};
 $('reportBtn').onclick=async()=>{
   const reason=await dialog({title:t('report'),input:true,placeholder:t('reportReason')});
   if(reason===null)return;
-  try{await post(`/api/conversations/${currentConv}/report`,{reason});
+  try{await post(`/api/conversations/${eid(currentConv)}/report`,{reason});
     toast(t('reportSent'),'ok');}
   catch(e){toast(e.message,'error');}
 };
 $('blockBtn').onclick=async()=>{
   if(!await dialog({title:t('blockConfirm')}))return;
-  try{await post(`/api/conversations/${currentConv}/block`);
+  try{await post(`/api/conversations/${eid(currentConv)}/block`);
     switchTab('chats');}
   catch(e){toast(e.message,'error');}
 };
@@ -1186,7 +1390,7 @@ $('backBtn').onclick=()=>switchTab('chats');
 /* ---------------- friends ---------------- */
 function friendRow(u,buttons){
   return `<div class="item static"><div class="row">${avatarHTML(u)}
-    <div class="grow"><b>${esc(u.username)}</b>
+    <div class="grow"><b dir="auto">${esc(u.username)}</b>
     <div class="muted small">${esc(userLine(u))}</div>${interestPills(u.interests)}</div>
     <div class="row">${buttons}</div></div></div>`;
 }
@@ -1205,7 +1409,7 @@ async function loadFriends(silent){
       :emptyState('📨',t('noIncoming'));
     $('friendsList').innerHTML=friends.length?friends.map(u=>friendRow(u,
       `<button class="cyan sm" data-fact="chat" data-id="${esc(u.id)}">💬 ${esc(t('chat'))}</button>
-       <button class="ghost sm" data-fact="profile" data-id="${esc(u.id)}">👤</button>
+       <button class="ghost sm" data-fact="profile" data-id="${esc(u.id)}" aria-label="${esc(t('viewProfile'))}">👤</button>
        <button class="ghost sm" data-fact="remove" data-id="${esc(u.id)}">${esc(t('remove'))}</button>`)).join('')
       :emptyState('👥',t('noFriends'));
     $('outgoingList').innerHTML=outgoing.length?outgoing.map(u=>friendRow(u,
@@ -1220,9 +1424,9 @@ async function loadFriends(silent){
 async function friendAction(act,id){
   if(act==='profile')return showUserProfile(id);
   if(act==='remove'&&!await dialog({title:t('removeFriendConfirm')}))return;
-  const paths={accept:`/api/friends/${id}/accept`,reject:`/api/friends/${id}/reject`,
-    cancel:`/api/friends/${id}/cancel`,remove:`/api/friends/${id}/remove`,
-    chat:`/api/friends/${id}/chat`};
+  const paths={accept:`/api/friends/${eid(id)}/accept`,reject:`/api/friends/${eid(id)}/reject`,
+    cancel:`/api/friends/${eid(id)}/cancel`,remove:`/api/friends/${eid(id)}/remove`,
+    chat:`/api/friends/${eid(id)}/chat`};
   const d=await soft(()=>post(paths[act]),null);
   if(d===null)return;
   if(act==='chat'&&(d.conversation||d.id))return openConv(d.conversation||d);
@@ -1244,7 +1448,7 @@ async function loadRooms(silent){
       const joined=r.is_member||r.joined||r.member;
       return `<div class="item static"><div class="row">
         <div class="avatar">${initial(r.name||'🚪')}</div>
-        <div class="grow"><b>${esc(r.name)}</b>
+        <div class="grow"><b dir="auto">${esc(r.name)}</b>
           <span class="pill">${r.is_private?'🔒 '+esc(t('private')):'🌍 '+esc(t('publicRoom'))}</span>
           <div class="muted small">${esc(r.topic||'')}</div>
           <div class="muted small">${esc(flag(r.country))} ${esc(r.country||t('other'))} · ${esc(langName(r.language)||t('anyLanguage'))} · 👥 ${esc(count)}/${esc(r.max_members||'∞')}</div></div>
@@ -1255,7 +1459,7 @@ async function loadRooms(silent){
       const room=rooms.find(r=>String(r.id)===b.dataset.room);
       if(!room)return;
       if(b.dataset.joined)return openRoom(room);
-      const d=await soft(()=>post(`/api/rooms/${room.id}/join`),null);
+      const d=await soft(()=>post(`/api/rooms/${eid(room.id)}/join`),null);
       if(d!==null){toast(t('joinedRoom'),'ok');openRoom(d.room||room);}
     });
   }catch(e){
@@ -1283,43 +1487,73 @@ function openRoom(room){
   $('roomMeta').textContent=[room.topic,flag(room.country)+' '+(room.country||t('other')),
     langName(room.language),count!==''?'👥 '+count+'/'+(room.max_members||'∞'):''].filter(Boolean).join(' · ');
   switchTab('roomchat');
+  deletedRoomMsgIds.clear();roomHasMore=false;$('roomMsgsLoadMore').classList.add('hidden');
   clearTimeout(roomPollTimer);
-  const loop=async()=>{await pollRoomMsgs();
-    if(currentTab==='roomchat')roomPollTimer=setTimeout(loop,2500);};
+  const loop=async()=>{
+    if(currentTab!=='roomchat')return;
+    if(document.hidden){roomPollTimer=setTimeout(loop,5000);return;}
+    await pollRoomMsgs();
+    if(currentTab==='roomchat')roomPollTimer=setTimeout(loop,roomHasMore?300:2500);
+  };
   loop();
 }
 function roomMsgHTML(m){
   const mine=m.sender_id===me.id;
   const name=m.sender_username||m.username||(m.sender&&m.sender.username)||(mine?t('you'):t('deletedUser'));
-  if(m.kind==='system')return `<div class="msg system">${esc(m.body)}</div>`;
-  return `<div class="msg${mine?' me':''}">${mine?'':`<div class="sender">${esc(name)}</div>`}
-    <div>${esc(m.body)}</div>
+  if(m.deleted||m.is_deleted||m.deleted_at||deletedRoomMsgIds.has(m.id))
+    return `<div class="msg deleted" data-rmsg="${esc(m.id)}"><div dir="auto">🚫 ${esc(t('deletedMsg'))}</div></div>`;
+  if(m.kind==='system')return `<div class="msg system" data-rmsg="${esc(m.id)}"><span dir="auto">${esc(m.body)}</span></div>`;
+  return `<div class="msg${mine?' me':''}" data-rmsg="${esc(m.id)}">${mine?'':`<div class="sender" dir="auto">${esc(name)}</div>`}
+    <div dir="auto">${esc(m.body)}</div>
     <div class="meta"><span>${esc(fmtTime(m.created_at))}</span></div></div>`;
 }
-async function pollRoomMsgs(){
-  if(!currentRoom)return;
+async function pollRoomMsgs(force){
+  if(!currentRoom||roomPollInFlight)return;
+  if(document.hidden&&!force)return;
+  roomPollInFlight=true;
+  const roomAtStart=currentRoom.id;
   try{
-    const d=await api(`/api/rooms/${currentRoom.id}/messages?since=${roomLastId}&limit=200`);
+    const d=await api(`/api/rooms/${eid(currentRoom.id)}/messages?since=${roomLastId}&limit=100`);
+    if(!currentRoom||currentRoom.id!==roomAtStart)return;
     const list=asArray(d,'messages');
     const box=$('roomMsgs');
-    if(roomLastId===0)box.innerHTML=list.length?'':emptyState('💬',t('icebreaker')+' 🧊');
+    const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
+    if(roomLastId===0&&!list.length)box.innerHTML=emptyState('💬',t('icebreaker')+' 🧊');
     let added=false;
     for(const m of list){
-      if(roomMsgIds.has(m.id))continue;
-      roomMsgIds.add(m.id);roomLastId=Math.max(roomLastId,m.id||0);
+      roomLastId=Math.max(roomLastId,Number(m.id)||0);
+      if(m.deleted||m.is_deleted||m.deleted_at)deletedRoomMsgIds.add(m.id);
+      if(roomMsgIds.has(m.id)){
+        const el=box.querySelector(`[data-rmsg="${CSS.escape(String(m.id))}"]`);
+        if(el&&(m.deleted||m.is_deleted||m.deleted_at)){
+          const tmp=document.createElement('div');tmp.innerHTML=roomMsgHTML(m);
+          el.replaceWith(tmp.firstElementChild);
+        }
+        continue;
+      }
+      roomMsgIds.add(m.id);
+      if(!box.querySelector('[data-rmsg]'))box.innerHTML='';
       box.insertAdjacentHTML('beforeend',roomMsgHTML(m));added=true;
     }
-    if(added)box.scrollTop=box.scrollHeight;
+    roomHasMore=list.length>=100;
+    $('roomMsgsLoadMore').classList.toggle('hidden',!roomHasMore);
+    if(added&&nearBottom)box.scrollTop=box.scrollHeight;
   }catch(e){$('roomErr').textContent=e.status===404?t('unavailable'):e.message;}
+  finally{roomPollInFlight=false;}
 }
+$('roomMsgsLoadMore').onclick=()=>pollRoomMsgs(true);
+let sendingRoomMsg=false;
 async function sendRoomMsg(){
+  if(sendingRoomMsg)return;
   const body=$('roomInput').value.trim();
   if(!body||!currentRoom)return;
+  sendingRoomMsg=true;$('roomSendBtn').disabled=true;
   $('roomInput').value='';
   try{
-    await post(`/api/rooms/${currentRoom.id}/messages`,{body,client_msg_id:clientMsgId()});
+    await post(`/api/rooms/${eid(currentRoom.id)}/messages`,{body,client_msg_id:clientMsgId()});
     $('roomErr').textContent='';pollRoomMsgs();
   }catch(e){$('roomInput').value=body;toast(e.message,'error');}
+  finally{sendingRoomMsg=false;$('roomSendBtn').disabled=false;}
 }
 $('roomSendBtn').onclick=sendRoomMsg;
 $('roomInput').addEventListener('keydown',e=>{
@@ -1333,7 +1567,7 @@ $('roomIceBtn').onclick=async()=>{
 $('roomBackBtn').onclick=()=>switchTab('rooms');
 $('roomLeaveBtn').onclick=async()=>{
   if(!currentRoom||!await dialog({title:t('leaveConfirm')}))return;
-  const d=await soft(()=>post(`/api/rooms/${currentRoom.id}/leave`),null);
+  const d=await soft(()=>post(`/api/rooms/${eid(currentRoom.id)}/leave`),null);
   if(d!==null){toast(t('leftRoom'),'ok');currentRoom=null;switchTab('rooms');}
 };
 $('roomInviteBtn').onclick=async()=>{
@@ -1341,22 +1575,22 @@ $('roomInviteBtn').onclick=async()=>{
   const who=await dialog({title:t('invite'),input:true,placeholder:t('invitePrompt')});
   if(!who)return;
   const body=/^\d+$/.test(who.trim())?{userId:Number(who.trim())}:{username:who.trim()};
-  const d=await soft(()=>post(`/api/rooms/${currentRoom.id}/invite`,body),null);
+  const d=await soft(()=>post(`/api/rooms/${eid(currentRoom.id)}/invite`,body),null);
   if(d!==null)toast(t('sent'),'ok');
 };
 $('roomMembersBtn').onclick=async()=>{
   const box=$('roomMembers');
   if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
   box.classList.remove('hidden');box.innerHTML=skeletons(2);
-  const d=await soft(()=>api(`/api/rooms/${currentRoom.id}/members`),null);
+  const d=await soft(()=>api(`/api/rooms/${eid(currentRoom.id)}/members`),null);
   if(d===null){box.innerHTML=emptyState('👥',t('unavailable'));return;}
   const members=asArray(d,'members').map(normUser).filter(Boolean);
   const iAmOwner=currentRoom&&(currentRoom.owner_id===me.id||currentRoom.is_owner);
   box.innerHTML=members.length?members.map(u=>{
     const isOwner=currentRoom.owner_id===u.id||u.is_owner||u.role==='owner';
     return friendRow(u,`${isOwner?`<span class="pill purple">👑 ${esc(t('owner'))}</span>`:''}
-      <button class="ghost sm" data-mact="profile" data-id="${esc(u.id)}">👤</button>
-      ${u.id!==me.id?`<button class="ghost sm" data-mact="friend" data-id="${esc(u.id)}">➕</button>`:''}
+      <button class="ghost sm" data-mact="profile" data-id="${esc(u.id)}" aria-label="${esc(t('viewProfile'))}">👤</button>
+      ${u.id!==me.id?`<button class="ghost sm" data-mact="friend" data-id="${esc(u.id)}" aria-label="${esc(t('addFriend'))}">➕</button>`:''}
       ${iAmOwner&&u.id!==me.id?`<button class="ghost sm" data-mact="kick" data-id="${esc(u.id)}">${esc(t('kick'))}</button>
       <button class="danger sm" data-mact="ban" data-id="${esc(u.id)}">${esc(t('banRoom'))}</button>`:''}`);
   }).join(''):emptyState('👥',t('noFriends'));
@@ -1368,7 +1602,7 @@ $('roomMembersBtn').onclick=async()=>{
       if(r!==null)toast(t('friendReqSent'),'ok');return;
     }
     if(!await dialog({title:t(b.dataset.mact==='kick'?'kickConfirm':'banRoomConfirm')}))return;
-    const r=await soft(()=>post(`/api/rooms/${currentRoom.id}/${b.dataset.mact}`,
+    const r=await soft(()=>post(`/api/rooms/${eid(currentRoom.id)}/${eid(b.dataset.mact)}`,
       {userId:Number(id)||id}),null);
     if(r!==null){toast(t('saved'),'ok');box.classList.add('hidden');$('roomMembersBtn').click();}
   });
@@ -1378,7 +1612,7 @@ $('roomMembersBtn').onclick=async()=>{
 function renderColors(){
   $('pfColors').innerHTML=COLORS.map(c=>
     `<button type="button" class="swatch${c===selectedColor?' on':''}" data-color="${c}"
-      style="background:${c}" aria-label="${c}"></button>`).join('');
+      style="background:${c}" aria-label="${esc(t('avatarColor'))} ${c}" aria-pressed="${c===selectedColor}"></button>`).join('');
   $('pfColors').querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{
     selectedColor=b.dataset.color;renderColors();
     $('profileAvatar').style.background=selectedColor;});
@@ -1387,7 +1621,7 @@ function renderProfile(){
   const p=profile||me||{};
   $('profileName').textContent=p.username||(me&&me.username)||'';
   $('profileMeta').innerHTML=esc(userLine({...p,online:true}))+
-    (p.bio?`<br>${esc(p.bio)}`:'')+'<br>'+interestPills(p.interests);
+    (p.bio?`<br><span dir="auto">${esc(p.bio)}</span>`:'')+'<br>'+interestPills(p.interests);
   const av=$('profileAvatar');
   av.textContent=String(p.username||'?').charAt(0).toUpperCase();
   av.style.background=p.avatar_color&&/^#[0-9a-fA-F]{3,8}$/.test(p.avatar_color)?p.avatar_color:'';
@@ -1408,8 +1642,7 @@ function renderProfile(){
     if(p.country)$('pfCountry').value=p.country;
     $('pfLanguage').value=p.language||lang;
     $('pfBio').value=p.bio||'';
-    $('pfPrivacy').value=p.privacy||'public';
-    $('setPrivacy').value=p.privacy||'public';
+    $('setPrivacy').value=p.privacy||'public'; /* single source: Settings */
     profileInterests=new Set(Array.isArray(p.interests)?p.interests:[]);
     renderChips($('pfInterests'),profileInterests);
     if(p.avatar_color)selectedColor=p.avatar_color;
@@ -1438,7 +1671,7 @@ function profilePayload(){
   return {username:$('pfUsername').value.trim(),country:$('pfCountry').value,
     language:$('pfLanguage').value,interests:[...profileInterests],
     bio:$('pfBio').value.trim(),avatar_color:selectedColor,
-    privacy:$('setPrivacy').value||$('pfPrivacy').value,
+    privacy:$('setPrivacy').value,
     notif_prefs:{messages:$('npMessages').checked,friends:$('npFriends').checked,
       rooms:$('npRooms').checked,system:$('npSystem').checked}};
 }
@@ -1451,11 +1684,7 @@ async function saveProfile(msgEl){
 }
 $('saveProfileBtn').onclick=()=>saveProfile($('profileMsg'));
 $('saveSettingsPrefsBtn').onclick=()=>saveProfile($('settingsMsg'));
-$('setAutoTranslate').onchange=e=>{
-  autoTranslate=e.target.checked;
-  localStorage.setItem('sudfa_auto_translate',autoTranslate?'1':'0');
-  updateTranslateBtn();
-};
+$('setAutoTranslate').onchange=async e=>{await setAutoTranslate(e.target.checked);};
 function renderAchievements(list){
   const items=Array.isArray(list)?list:[];
   $('achList').innerHTML=items.length?items.map(a=>{
@@ -1480,21 +1709,21 @@ async function loadLeaderboard(){
   box.innerHTML=rows.length?rows.map((u,i)=>{
     const user=normUser(u)||{};
     return `<div class="item static"><div class="row">
-      <span class="rank">${['🥇','🥈','🥉'][i]||(u.rank||i+1)}</span>${avatarHTML(user)}
-      <div class="grow"><b>${esc(user.username)}</b>
+      <span class="rank">${['🥇','🥈','🥉'][i]||esc(Number(u.rank)||i+1)}</span>${avatarHTML(user)}
+      <div class="grow"><b dir="auto">${esc(user.username)}</b>
       <div class="muted small">${esc(flag(user.country))} ${esc(user.country||t('other'))}</div></div>
       <span class="pill purple">⭐ ${esc(t('level'))} ${esc(u.level??user.level??1)}</span>
       <span class="pill">${esc(u.xp??user.xp??0)} ${esc(t('points'))}</span></div></div>`;
   }).join(''):emptyState('🥇',t('noBoard'));
 }
 async function showUserProfile(id){
-  const d=await soft(()=>api(`/api/users/${id}/profile`),null);
+  const d=await soft(()=>api(`/api/users/${eid(id)}/profile`),null);
   if(d===null)return;
   const u=d.profile||d.user||d;
   const html=`<div class="row">${avatarHTML(u,64)}<div>
     <div class="muted">${esc(userLine(u))}</div>
     <div>${interestPills(u.interests)}</div></div></div>
-    <p>${esc(u.bio||t('noBio'))}</p>
+    <p dir="auto">${esc(u.bio||t('noBio'))}</p>
     <p class="muted small">⭐ ${esc(t('level'))} ${esc(u.level??1)} · ${esc(u.xp??0)} ${esc(t('points'))}
     ${u.created_at?' · '+esc(t('joined'))+' '+esc(fmtDate(u.created_at)):''}</p>
     ${u.id!==me.id?`<button id="dlgFriendBtn" class="cyan">➕ ${esc(t('addFriend'))}</button>`:''}`;
@@ -1511,20 +1740,24 @@ async function showUserProfile(id){
 async function loadNotifications(silent){
   if(!me)return;
   try{
-    const d=await api('/api/notifications');
+    const d=await api(`/api/notifications?limit=${notifLimit}`);
     const list=asArray(d,'notifications');
-    const unread=d.unread??list.filter(n=>!n.read_at&&!n.is_read&&!n.read).length;
+    const unread=d.unread??d.unreadCount??list.filter(n=>!n.read_at&&!n.is_read&&!n.read).length;
     $('bellBadge').textContent=unread;
     $('bellBadge').classList.toggle('hidden',!unread);
+    $('notifLoadMore').classList.toggle('hidden',list.length<notifLimit||notifLimit>=100);
     $('notifList').innerHTML=list.length?list.map(n=>{
       const isUnread=!n.read_at&&!n.is_read&&!n.read;
-      return `<div class="notif${isUnread?' unread':''}" data-notif="${esc(n.id)}">
-        <b>${esc(n.title||t('system'))}</b>
-        <div class="muted small">${esc(n.body||n.text||'')}</div>
-        <div class="muted small">${esc(fmtDate(n.created_at))} ${esc(fmtTime(n.created_at))}</div></div>`;
+      return `<button type="button" class="notif${isUnread?' unread':''}" data-notif="${esc(n.id)}">
+        <b dir="auto">${esc(n.title||t('system'))}</b>
+        <span class="muted small" dir="auto" style="display:block">${esc(n.body||n.text||'')}</span>
+        <span class="muted small" style="display:block">${esc(fmtDate(n.created_at))} ${esc(fmtTime(n.created_at))}</span></button>`;
     }).join(''):emptyState('🔔',t('noNotifs'));
     $('notifList').querySelectorAll('[data-notif]').forEach(el=>el.onclick=async()=>{
-      await soft(()=>post('/api/notifications/read',{id:Number(el.dataset.notif)||el.dataset.notif}),null);
+      const n=list.find(x=>String(x.id)===el.dataset.notif);
+      await soft(()=>post(`/api/notifications/${eid(el.dataset.notif)}/read`),null);
+      $('notifPanel').classList.add('hidden');$('bellBtn').setAttribute('aria-expanded','false');
+      navigateFromNotification(n);
       loadNotifications(true);
     });
   }catch(e){
@@ -1532,11 +1765,34 @@ async function loadNotifications(silent){
     $('notifList').innerHTML=emptyState('🔔',t('unavailable'));
   }
 }
+function navigateFromNotification(n){
+  if(!n)return;
+  const data=(n.data&&typeof n.data==='object')?n.data:{};
+  const convId=data.conversation_id??data.conv_id??n.conversation_id;
+  const roomId=data.room_id??n.room_id;
+  const type=String(n.type||data.type||'');
+  if(convId){
+    const known=convItems.find(c=>String(c.id)===String(convId));
+    if(known)return openConv(known);
+    loadConvs(true).then(()=>{
+      const c=convItems.find(x=>String(x.id)===String(convId));
+      if(c)openConv(c);else switchTab('chats');
+    });
+  }else if(roomId){
+    switchTab('rooms');loadRooms(true);
+  }else if(/friend/.test(type))switchTab('friends');
+  else if(/room/.test(type))switchTab('rooms');
+  else if(/message|chat|match/.test(type))switchTab('chats');
+  else switchTab('home');
+}
+$('notifLoadMore').onclick=()=>{notifLimit=Math.min(100,notifLimit+50);loadNotifications();};
 $('bellBtn').onclick=()=>{
-  $('notifPanel').classList.toggle('hidden');
-  if(!$('notifPanel').classList.contains('hidden'))loadNotifications();
+  const open=$('notifPanel').classList.toggle('hidden')===false;
+  $('bellBtn').setAttribute('aria-expanded',String(open));
+  if(open)loadNotifications();
 };
-$('notifClose').onclick=()=>$('notifPanel').classList.add('hidden');
+$('notifClose').onclick=()=>{$('notifPanel').classList.add('hidden');
+  $('bellBtn').setAttribute('aria-expanded','false');$('bellBtn').focus();};
 $('notifReadAll').onclick=async()=>{
   const d=await soft(()=>post('/api/notifications/read-all'),null);
   if(d!==null)loadNotifications(true);
@@ -1550,18 +1806,19 @@ document.addEventListener('click',e=>{
 
 /* ---------------- account settings ---------------- */
 $('changePwBtn').onclick=async()=>{
-  try{await post('/api/change-password',{currentPassword:$('curPw').value,newPassword:$('newPw').value});
+  const cur=$('curPw').value,nw=$('newPw').value;
+  try{await post('/api/change-password',{currentPassword:cur,newPassword:nw});
     $('accountMsg').textContent=t('pwChanged');toast(t('pwChanged'),'ok');}
   catch(e){$('accountMsg').textContent=e.message;}
+  finally{$('curPw').value='';$('newPw').value='';}
 };
-$('logoutAllBtn').onclick=async()=>{
-  try{await post('/api/logout-all');location.reload();}
-  catch(e){$('accountMsg').textContent=e.message;}
-};
+$('logoutAllBtn').onclick=()=>doLogout('/api/logout-all');
 $('deleteAccountBtn').onclick=async()=>{
-  const pw=await dialog({title:t('deleteConfirm'),text:t('deleteText'),input:true,placeholder:t('password')});
-  if(pw===null)return;
-  try{await post('/api/delete-account',{password:pw});location.reload();}
+  /* M10: explicit type=password, cleared from DOM by dialog() on close */
+  const pw=await dialog({title:t('deleteConfirm'),text:t('deleteText'),input:true,
+    inputType:'password',autocomplete:'current-password',placeholder:t('confirmPw')});
+  if(pw===null||pw==='')return;
+  try{await post('/api/delete-account',{password:pw});clearUserPrefs();clearAds();location.reload();}
   catch(e){$('accountMsg').textContent=e.message;}
 };
 
@@ -1595,25 +1852,34 @@ async function openAdmin(){
     jobs.push(loadAdminRooms());
   }
   if(hasPerm('ads.manage'))jobs.push(loadAds());
-  if(hasPerm('audit.view'))jobs.push(api('/api/admin/audit?limit=50').then(d=>{
-    const logs=asArray(d,'logs');
-    $('adminAudit').innerHTML=logs.map(l=>
-      `<div class="muted small">${esc(fmtDate(l.created_at))} ${esc(fmtTime(l.created_at))} — ${esc(l.actor||'')} — ${esc(l.action)} ${esc(l.detail||'')}</div>`).join('')
-      ||emptyState('📜',t('noLogs'));
-  }));
+  if(hasPerm('audit.view')){adminAuditOffset=0;jobs.push(loadAdminAudit(false));}
   const results=await Promise.allSettled(jobs);
   const failed=results.filter(r=>r.status==='rejected');
   if(failed.length)$('adminErr').textContent=t('partialLoad')+': '+failed[0].reason.message;
 }
-async function loadAdminUsers(){
+async function loadAdminAudit(append){
+  const d=await api(`/api/admin/audit?limit=50&offset=${append?adminAuditOffset:0}`);
+  const logs=asArray(d,'logs');
+  adminAuditOffset=(append?adminAuditOffset:0)+logs.length;
+  $('adminAuditLoadMore').classList.toggle('hidden',logs.length<50);
+  const html=logs.map(l=>
+    `<div class="muted small" dir="auto">${esc(fmtDate(l.created_at))} ${esc(fmtTime(l.created_at))} — ${esc(l.actor||'')} — ${esc(l.action)} ${esc(l.detail||'')}</div>`).join('');
+  if(append)$('adminAudit').insertAdjacentHTML('beforeend',html);
+  else $('adminAudit').innerHTML=html||emptyState('📜',t('noLogs'));
+}
+$('adminAuditLoadMore').onclick=()=>loadAdminAudit(true).catch(e=>$('adminErr').textContent=e.message);
+async function loadAdminUsers(append){
   const q=encodeURIComponent($('userSearch').value.trim());
-  const d=await api('/api/admin/users?limit=100&q='+q);
+  if(!append)adminUsersOffset=0;
+  const d=await api(`/api/admin/users?limit=50&offset=${adminUsersOffset}&q=${q}`);
   const users=asArray(d,'users');
+  adminUsersOffset+=users.length;
+  $('adminUsersLoadMore').classList.toggle('hidden',users.length<50);
   const canBan=hasPerm('users.ban'),canRole=hasPerm('users.role'),canDel=hasPerm('users.delete');
-  if(!users.length){$('adminUsers').innerHTML=emptyState('👥',t('noUsers'));return;}
-  $('adminUsers').innerHTML=`<table><tr><th>${esc(t('usernameShort'))}</th><th>${esc(t('country'))}</th>
+  if(!users.length&&!append){$('adminUsers').innerHTML=emptyState('👥',t('noUsers'));return;}
+  const rowsHtml=`<table><tr><th>${esc(t('usernameShort'))}</th><th>${esc(t('country'))}</th>
     <th>${esc(t('role'))}</th><th>${esc(t('status'))}</th><th>${esc(t('actions'))}</th></tr>`+
-    users.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(flag(u.country))} ${esc(u.country||t('other'))}</td>
+    users.map(u=>`<tr><td dir="auto">${esc(u.username)}</td><td>${esc(flag(u.country))} ${esc(u.country||t('other'))}</td>
       <td>${esc(u.role)}</td><td>${u.banned?esc(t('bannedUser')):esc(t('activeUser'))}</td>
       <td>${u.role==='super_admin'?esc(t('protected')):`
         ${canBan?`<button class="ghost sm" data-act="${u.banned?'unban':'ban'}" data-id="${esc(u.id)}">${esc(u.banned?t('unban'):t('ban'))}</button>
@@ -1622,49 +1888,65 @@ async function loadAdminUsers(){
         ${canRole?`<button class="ghost sm" data-act="role" data-id="${esc(u.id)}">${esc(t('role'))}</button>
         <button class="ghost sm" data-act="reset-password" data-id="${esc(u.id)}">${esc(t('resetPw'))}</button>`:''}
         ${canDel?`<button class="danger sm" data-act="delete" data-id="${esc(u.id)}">${esc(t('del'))}</button>`:''}`}</td></tr>`).join('')+'</table>';
+  if(append){const tbl=$('adminUsers').querySelector('table');
+    if(tbl){const tmp=document.createElement('div');tmp.innerHTML=rowsHtml;
+      tmp.querySelectorAll('tr:not(:first-child)').forEach(tr=>tbl.appendChild(tr));}
+    else $('adminUsers').innerHTML=rowsHtml;
+  }else $('adminUsers').innerHTML=rowsHtml;
   $('adminUsers').querySelectorAll('button[data-act]').forEach(btn=>
     btn.onclick=()=>adminUser(Number(btn.dataset.id),btn.dataset.act));
 }
-$('userSearchBtn').onclick=()=>loadAdminUsers().catch(e=>$('adminErr').textContent=e.message);
+$('userSearchBtn').onclick=()=>loadAdminUsers(false).catch(e=>$('adminErr').textContent=e.message);
+$('adminUsersLoadMore').onclick=()=>loadAdminUsers(true).catch(e=>$('adminErr').textContent=e.message);
 async function adminUser(id,act){
   try{
-    if(act==='delete'&&!await dialog({title:t('deleteUserConfirm')}))return;
-    if(act==='role'){
+    if(act==='delete'){
+      if(!await dialog({title:t('deleteUserConfirm')}))return;
+      const pw=await confirmPassword(t('deleteUserConfirm'));if(!pw)return;
+      await post(`/api/admin/users/${eid(id)}/delete`,{confirm_password:pw});
+    }else if(act==='role'){
       const role=await dialog({title:t('changeRole'),input:true,placeholder:'admin / moderator / user'});
       if(!role)return;
-      await post(`/api/admin/users/${id}/role`,{role});
+      const pw=await confirmPassword(t('changeRole'));if(!pw)return;
+      await post(`/api/admin/users/${eid(id)}/role`,{role,confirm_password:pw});
     }else if(act==='reset-password'){
-      const d=await post(`/api/admin/users/${id}/reset-password`);
+      const pw=await confirmPassword(t('resetPw'));if(!pw)return;
+      const d=await post(`/api/admin/users/${eid(id)}/reset-password`,{confirm_password:pw});
       await dialog({title:t('tempPw'),text:(d.temporaryPassword||'')+' — '+(d.note||'')});
     }else if(act==='warn'){
       const reason=await dialog({title:t('warn'),input:true,placeholder:t('warnReason')});
       if(reason===null)return;
-      await post(`/api/admin/users/${id}/warn`,{reason});
+      await post(`/api/admin/users/${eid(id)}/warn`,{reason});
       toast(t('sent'),'ok');
     }else if(act==='temp-ban'){
-      const hours=await dialog({title:t('tempBan'),input:true,placeholder:t('tempBanHours')});
+      const hours=await dialog({title:t('tempBan'),input:true,placeholder:t('tempBanHours'),inputType:'number'});
       if(!hours)return;
-      await post(`/api/admin/users/${id}/temp-ban`,{hours:Number(hours)||24});
+      await post(`/api/admin/users/${eid(id)}/temp-ban`,{hours:Number(hours)||24});
       toast(t('saved'),'ok');
-    }else await post(`/api/admin/users/${id}/${act}`);
+    }else await post(`/api/admin/users/${eid(id)}/${eid(act)}`);
     openAdmin();
   }catch(e){toast(e.status===404?t('unavailable'):e.message,'error');}
 }
-async function loadAdminReports(){
-  const d=await api('/api/admin/reports?limit=100');
+async function loadAdminReports(append){
+  if(!append)adminReportsOffset=0;
+  const d=await api(`/api/admin/reports?limit=50&offset=${adminReportsOffset}`);
   const reports=asArray(d,'reports');
+  adminReportsOffset+=reports.length;
+  $('adminReportsLoadMore').classList.toggle('hidden',reports.length<50);
   const box=$('adminReports');
-  if(!reports.length){box.innerHTML=emptyState('🚩',t('noReports'));return;}
-  box.innerHTML=reports.map(r=>
+  if(!reports.length&&!append){box.innerHTML=emptyState('🚩',t('noReports'));return;}
+  const html=reports.map(r=>
     `<div class="item static"><b>#${esc(r.id)}</b> ${esc(r.reporter||t('deletedUser'))}
      ${esc(t('reportedBy'))} ${esc(r.reported||t('deletedUser'))}: ${esc(r.reason||'')}
      <span class="pill">${esc(r.status)}</span>
      ${r.status==='open'?`<button class="ghost sm" data-resolve="${esc(r.id)}">${esc(t('close'))}</button>`:''}
      </div>`).join('');
+  if(append)box.insertAdjacentHTML('beforeend',html);else box.innerHTML=html;
   box.querySelectorAll('[data-resolve]').forEach(b=>b.onclick=async()=>{
-    try{await post(`/api/admin/reports/${b.dataset.resolve}/resolve`);openAdmin();}
+    try{await post(`/api/admin/reports/${eid(b.dataset.resolve)}/resolve`);openAdmin();}
     catch(e){toast(e.message,'error');}});
 }
+$('adminReportsLoadMore').onclick=()=>loadAdminReports(true).catch(e=>$('adminErr').textContent=e.message);
 async function loadAdminIce(){
   const box=$('adminIce');
   const d=await soft(()=>api('/api/admin/icebreakers'),null);
@@ -1677,17 +1959,20 @@ async function loadAdminIce(){
       <button class="danger sm" data-ice-del="${esc(i.id)}">${esc(t('del'))}</button></div></div>`).join('')
     :emptyState('🧊',t('noAch'));
   box.querySelectorAll('[data-ice-del]').forEach(b=>b.onclick=async()=>{
-    let r=await soft(()=>api(`/api/admin/icebreakers/${b.dataset.iceDel}`,{method:'DELETE'}),null);
-    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${b.dataset.iceDel}/delete`),null);
+    const pw=await confirmPassword(t('del'));if(!pw)return;
+    let r=await soft(()=>api(`/api/admin/icebreakers/${eid(b.dataset.iceDel)}`,
+      {method:'DELETE',body:JSON.stringify({confirm_password:pw})}),null);
+    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${eid(b.dataset.iceDel)}/delete`,
+      {confirm_password:pw}),null);
     if(r!==null){toast(t('deleted'),'ok');loadAdminIce();}
   });
   box.querySelectorAll('[data-ice-edit]').forEach(b=>b.onclick=async()=>{
     const item=items.find(x=>String(x.id)===b.dataset.iceEdit);
-    const text=await dialog({title:t('edit'),input:true,placeholder:t('question')});
+    const text=await dialog({title:t('edit'),input:true,placeholder:t('question'),initialValue:(item&&(item.text||item.question))||''});
     if(!text)return;
     const payload={text,category:(item&&item.category)||'general'};
-    let r=await soft(()=>put(`/api/admin/icebreakers/${b.dataset.iceEdit}`,payload),null);
-    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${b.dataset.iceEdit}`,payload),null);
+    let r=await soft(()=>put(`/api/admin/icebreakers/${eid(b.dataset.iceEdit)}`,payload),null);
+    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${eid(b.dataset.iceEdit)}`,payload),null);
     if(r!==null){toast(t('saved'),'ok');loadAdminIce();}
   });
 }
@@ -1709,8 +1994,11 @@ async function loadAdminRooms(){
     :emptyState('🚪',t('noRooms'));
   box.querySelectorAll('[data-room-del]').forEach(b=>b.onclick=async()=>{
     if(!await dialog({title:t('deleteRoomConfirm')}))return;
-    let r=await soft(()=>post(`/api/admin/rooms/${b.dataset.roomDel}/delete`),null);
-    if(r===null)r=await soft(()=>api(`/api/admin/rooms/${b.dataset.roomDel}`,{method:'DELETE'}),null);
+    const pw=await confirmPassword(t('deleteRoomConfirm'));if(!pw)return;
+    let r=await soft(()=>post(`/api/admin/rooms/${eid(b.dataset.roomDel)}/delete`,
+      {confirm_password:pw}),null);
+    if(r===null)r=await soft(()=>api(`/api/admin/rooms/${eid(b.dataset.roomDel)}`,
+      {method:'DELETE',body:JSON.stringify({confirm_password:pw})}),null);
     if(r!==null){toast(t('deleted'),'ok');loadAdminRooms();loadRooms(true);}
   });
 }
@@ -1740,8 +2028,14 @@ async function loadAds(){
      <button class="ghost sm" data-ad-act="toggle" data-id="${esc(a.id)}">${esc(t('toggle'))}</button>
      <button class="danger sm" data-ad-act="delete" data-id="${esc(a.id)}">${esc(t('del'))}</button></div>`).join('');
   box.querySelectorAll('[data-ad-act]').forEach(b=>b.onclick=async()=>{
-    try{await post(`/api/admin/ads/${b.dataset.id}/${b.dataset.adAct}`);loadAds();}
-    catch(e){toast(e.message,'error');}});
+    try{
+      let body={};
+      if(b.dataset.adAct==='delete'){
+        const pw=await confirmPassword(t('del'));if(!pw)return;
+        body={confirm_password:pw};
+      }
+      await post(`/api/admin/ads/${eid(b.dataset.id)}/${eid(b.dataset.adAct)}`,body);loadAds();
+    }catch(e){toast(e.message,'error');}});
 }
 $('addAdBtn').onclick=async()=>{
   try{
@@ -1750,44 +2044,109 @@ $('addAdBtn').onclick=async()=>{
       code:$('adCode').value});
     toast(t('saved'),'ok');loadAds();
   }catch(e){toast(e.message,'error');}
+  finally{$('adCode').value='';}
 };
+let backupInFlight=false;
 async function downloadBackup(full){
+  if(backupInFlight)return;
+  let confirm_password=null;
+  if(full){ /* full backup includes password hashes: step-up required */
+    confirm_password=await confirmPassword(t('backupFull'));
+    if(!confirm_password)return;
+  }
+  backupInFlight=true;
+  $('backupSafeBtn').disabled=true;$('backupFullBtn').disabled=true;
+  const passphrase=$('backupPass').value;
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),60000);
   try{
-    const r=await fetch('/api/admin/backup',{method:'POST',
+    const r=await fetch('/api/admin/backup',{method:'POST',cache:'no-store',
+      credentials:'same-origin',signal:ctrl.signal,
       headers:{'Content-Type':'application/json','X-Sudfa-Request':'1'},
-      body:JSON.stringify({full,passphrase:$('backupPass').value})});
-    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||t('backupFail'));}
+      body:JSON.stringify({full,passphrase,confirm_password})});
+    if(!r.ok){const d=await r.json().catch(()=>({}));
+      if(r.status===401)handleSessionExpired();
+      throw new Error(d.error||t('backupFail'));}
     const blob=await r.blob();
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download=full?'sudfa-backup-encrypted.json':'sudfa-backup-safe.json';a.click();
-    URL.revokeObjectURL(a.href);
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;
+    a.download=full?'sudfa-backup-encrypted.json':'sudfa-backup-safe.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000); /* no revoke-before-download race */
     $('backupMsg').textContent=t('backupDone');
-  }catch(e){$('backupMsg').textContent=e.message;}
+  }catch(e){
+    $('backupMsg').textContent=e&&e.name==='AbortError'?t('timeout'):e.message;
+  }finally{
+    clearTimeout(timer);backupInFlight=false;
+    $('backupSafeBtn').disabled=false;$('backupFullBtn').disabled=false;
+    $('backupPass').value=''; /* clear secret from DOM after use */
+  }
 }
 $('backupSafeBtn').onclick=()=>downloadBackup(false);
 $('backupFullBtn').onclick=()=>downloadBackup(true);
+let restoreInFlight=false;
+const RESTORE_MAX_BYTES=10*1024*1024;
 $('restoreBtn').onclick=async()=>{
+  if(restoreInFlight)return;
   const file=$('restoreFile').files[0];
   if(!file){$('backupMsg').textContent=t('pickFile');return;}
+  if(file.size>RESTORE_MAX_BYTES){$('backupMsg').textContent=t('fileTooBig');return;}
   if(!await dialog({title:t('restoreConfirm'),text:t('restoreText')}))return;
+  const confirm_password=await confirmPassword(t('restoreConfirm'));
+  if(!confirm_password)return;
+  restoreInFlight=true;$('restoreBtn').disabled=true;
+  const passphrase=$('backupPass').value;
   try{
     const text=await file.text();
     let payload;
     try{const parsed=JSON.parse(text);
       payload=parsed.format==='sudfa-backup-encrypted-v1'
-        ?{encrypted:text,passphrase:$('backupPass').value,confirm:'RESTORE'}
-        :{dump:parsed,confirm:'RESTORE'};
+        ?{encrypted:text,passphrase,confirm:'RESTORE',confirm_password}
+        :{dump:parsed,confirm:'RESTORE',confirm_password};
     }catch(e){throw new Error(t('badJson'));}
     await post('/api/admin/restore',payload);
     $('backupMsg').textContent=t('restored');toast(t('restored'),'ok');openAdmin();
   }catch(e){$('backupMsg').textContent=e.message;}
+  finally{
+    restoreInFlight=false;$('restoreBtn').disabled=false;
+    $('backupPass').value='';$('restoreFile').value='';
+  }
 };
 
 /* ---------------- PWA / connectivity ---------------- */
+let swRegistration=null,swReloading=false;
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(swReloading)return;swReloading=true;location.reload();
   });
+  window.addEventListener('load',async()=>{
+    try{
+      swRegistration=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+      const offerUpdate=worker=>{
+        if(!worker)return;
+        $('updateBtn').classList.remove('hidden');
+        toast(t('updateReady'),'ok');
+        $('updateBtn').onclick=()=>worker.postMessage({type:'SKIP_WAITING'});
+      };
+      if(swRegistration.waiting&&navigator.serviceWorker.controller)
+        offerUpdate(swRegistration.waiting);
+      swRegistration.addEventListener('updatefound',()=>{
+        const worker=swRegistration.installing;if(!worker)return;
+        worker.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller)
+            offerUpdate(worker);
+        });
+      });
+    }catch(e){}
+  });
+}
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(isIOS&&!isStandalone){
+  $('installBtn').classList.remove('hidden');
+  $('installBtn2').classList.remove('hidden');
+  $('iosInstallHint').classList.remove('hidden');
 }
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredInstall=e;
@@ -1796,7 +2155,11 @@ window.addEventListener('beforeinstallprompt',e=>{
   toast(t('installReady'),'ok');
 });
 async function doInstall(){
-  if(!deferredInstall)return;
+  if(!deferredInstall){
+    if(isIOS&&!isStandalone)
+      await dialog({title:t('install'),text:t('iosInstall')});
+    return;
+  }
   deferredInstall.prompt();
   try{await deferredInstall.userChoice;}catch(e){}
   deferredInstall=null;
@@ -1806,7 +2169,14 @@ async function doInstall(){
 $('installBtn').onclick=doInstall;
 $('installBtn2').onclick=doInstall;
 window.addEventListener('appinstalled',()=>{
-  $('installBtn').classList.add('hidden');$('installBtn2').classList.add('hidden');});
+  $('installBtn').classList.add('hidden');$('installBtn2').classList.add('hidden');
+  $('iosInstallHint').classList.add('hidden');});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(currentTab==='chat')pollMsgs(true);
+  else if(currentTab==='roomchat')pollRoomMsgs(true);
+  if(me)loadNotifications(true);
+});
 function updateOnline(){$('offlineBar').classList.toggle('hidden',navigator.onLine);}
 window.addEventListener('online',()=>{updateOnline();toast('✅','ok');if(me)loadConvs(true);});
 window.addEventListener('offline',()=>{updateOnline();toast(t('offline'),'error');});
