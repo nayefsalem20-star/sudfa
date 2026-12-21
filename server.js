@@ -46,7 +46,7 @@ async function one(sql, params = []) { return (await q(sql, params))[0] || null;
 async function run(sql, params = []) {         // returns {lastInsertRowid, changes}
   if (isPG) {
     let s = toPg(sql);
-    const insertId = /^\s*INSERT INTO (users|conversations|messages|reports|ads|audit_logs)\b/i.test(sql)
+    const insertId = /^\s*INSERT INTO (users|conversations|messages|reports|ads|audit_logs|friendships|notifications|rooms|room_messages|room_invites|icebreakers|xp_events|warnings)\b/i.test(sql)
       && !/RETURNING/i.test(sql);
     if (insertId) s += ' RETURNING id';
     const r = await pgPool.query(s, params);
@@ -107,6 +107,59 @@ async function initDb() {
   CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status,id);
   CREATE INDEX IF NOT EXISTS idx_audit_id ON audit_logs(id);
   CREATE INDEX IF NOT EXISTS idx_users_lower ON users(LOWER(username));
+  CREATE TABLE IF NOT EXISTS friendships(
+    id ${ID}, requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    addressee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    initiator_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','accepted')),
+    created_at ${BIG}, updated_at ${BIG}, UNIQUE(requester_id,addressee_id));
+  CREATE TABLE IF NOT EXISTS icebreakers(
+    id ${ID}, category TEXT NOT NULL, text_ar TEXT NOT NULL, text_en TEXT NOT NULL,
+    enabled INTEGER DEFAULT 1, created_at ${BIG});
+  CREATE TABLE IF NOT EXISTS translations(
+    hash TEXT NOT NULL, target TEXT NOT NULL, text TEXT NOT NULL, created_at ${BIG},
+    PRIMARY KEY(hash,target));
+  CREATE TABLE IF NOT EXISTS rooms(
+    id ${ID}, name TEXT NOT NULL, topic TEXT DEFAULT '', country TEXT DEFAULT '',
+    language TEXT DEFAULT 'ar', max_members INTEGER DEFAULT 50, is_private INTEGER DEFAULT 0,
+    owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at ${BIG});
+  CREATE TABLE IF NOT EXISTS room_members(
+    room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT DEFAULT 'member' CHECK(role IN ('owner','mod','member')),
+    joined_at ${BIG}, banned INTEGER DEFAULT 0, PRIMARY KEY(room_id,user_id));
+  CREATE TABLE IF NOT EXISTS room_messages(
+    id ${ID}, room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL, client_msg_id TEXT, kind TEXT DEFAULT 'text', created_at ${BIG});
+  CREATE TABLE IF NOT EXISTS room_invites(
+    id ${ID}, room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    inviter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    invitee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined')),
+    created_at ${BIG}, UNIQUE(room_id,invitee_id));
+  CREATE TABLE IF NOT EXISTS achievements(
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code TEXT NOT NULL, earned_at ${BIG}, PRIMARY KEY(user_id,code));
+  CREATE TABLE IF NOT EXISTS xp_events(
+    id ${ID}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, ref TEXT NOT NULL, points INTEGER NOT NULL, created_at ${BIG},
+    UNIQUE(user_id,kind,ref));
+  CREATE TABLE IF NOT EXISTS notifications(
+    id ${ID}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type TEXT NOT NULL, title TEXT NOT NULL, body TEXT DEFAULT '', data TEXT DEFAULT '{}',
+    "read" INTEGER DEFAULT 0, created_at ${BIG});
+  CREATE TABLE IF NOT EXISTS warnings(
+    id ${ID}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    admin_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    reason TEXT DEFAULT '', created_at ${BIG});
+  CREATE INDEX IF NOT EXISTS idx_friend_a ON friendships(requester_id,status);
+  CREATE INDEX IF NOT EXISTS idx_friend_b ON friendships(addressee_id,status);
+  CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id,"read",id);
+  CREATE INDEX IF NOT EXISTS idx_room_msg ON room_messages(room_id,id);
+  CREATE INDEX IF NOT EXISTS idx_room_members_user ON room_members(user_id);
+  CREATE INDEX IF NOT EXISTS idx_xp_user ON xp_events(user_id,created_at);
+  CREATE INDEX IF NOT EXISTS idx_rooms_created ON rooms(id);
   `);
   // migrations for pre-existing SQLite/PG databases (additive only)
   const cols = async t => isPG
@@ -118,6 +171,68 @@ async function initDb() {
   await addCol('conversations', 'last_activity', `${BIG} DEFAULT 0`);
   await addCol('ads', 'publisher_id', `TEXT DEFAULT ''`);
   await addCol('ads', 'slot_id', `TEXT DEFAULT ''`);
+  // --- global platform: additive columns only (existing data preserved) ---
+  for (const [c, d] of [['language', "TEXT DEFAULT 'ar'"], ['interests', "TEXT DEFAULT '[]'"],
+    ['bio', "TEXT DEFAULT ''"], ['avatar_color', "TEXT DEFAULT '#7c3aed'"],
+    ['xp', 'INTEGER DEFAULT 0'], ['privacy', "TEXT DEFAULT '{}'"],
+    ['notif_prefs', "TEXT DEFAULT '{}'"], ['warnings', 'INTEGER DEFAULT 0'],
+    ['banned_until', `${BIG} DEFAULT 0`], ['daily_last', "TEXT DEFAULT ''"],
+    ['weekly_stats', "TEXT DEFAULT '{}'"], ['last_partner_id', 'INTEGER'],
+    ['last_partner_at', `${BIG} DEFAULT 0`]]) await addCol('users', c, d);
+  for (const [c, d] of [['country_pref', "TEXT DEFAULT ''"], ['language_pref', "TEXT DEFAULT ''"],
+    ['interests', "TEXT DEFAULT '[]'"]]) await addCol('queue', c, d);
+  for (const [c, d] of [['kind', "TEXT DEFAULT 'random'"], ['state', "TEXT DEFAULT 'ACTIVE'"],
+    ['ended_at', `${BIG}`], ['end_reason', "TEXT DEFAULT ''"], ['ended_by', 'INTEGER']])
+    await addCol('conversations', c, d);
+  for (const [c, d] of [['client_msg_id', 'TEXT'], ['reply_to_id', 'INTEGER'],
+    ['delivered_at', `${BIG}`], ['read_at', `${BIG}`], ['kind', "TEXT DEFAULT 'text'"]])
+    await addCol('messages', c, d);
+  for (const [c, d] of [['action_taken', "TEXT DEFAULT ''"], ['room_id', 'INTEGER']])
+    await addCol('reports', c, d);
+  await exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_client
+    ON messages(sender_id,client_msg_id) WHERE client_msg_id IS NOT NULL AND client_msg_id<>''`);
+  await exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_room_msg_client
+    ON room_messages(sender_id,client_msg_id) WHERE client_msg_id IS NOT NULL AND client_msg_id<>''`);
+  await exec(`UPDATE conversations SET kind='random' WHERE kind IS NULL OR kind=''`);
+  await exec(`UPDATE conversations SET state=CASE WHEN status='ended' THEN 'ENDED' ELSE 'ACTIVE' END
+    WHERE state IS NULL OR state=''`);
+  await exec(`UPDATE messages SET kind='text' WHERE kind IS NULL OR kind=''`);
+  // reports: allow 'dismissed' on pre-existing DBs (constraint widening only)
+  try {
+    if (isPG) {
+      const cons = await q(`SELECT conname FROM pg_constraint
+        WHERE conrelid='reports'::regclass AND contype='c'`);
+      for (const c of cons) {
+        const def = await one('SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname=?', [c.conname]);
+        if (def && /status/.test(def.d) && !/dismissed/.test(def.d)) {
+          await exec(`ALTER TABLE reports DROP CONSTRAINT "${c.conname}"`);
+          await exec(`ALTER TABLE reports ADD CONSTRAINT reports_status_check
+            CHECK(status IN ('open','resolved','dismissed'))`);
+        }
+      }
+    } else {
+      const row = sqlite.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='reports'").get();
+      if (row && row.sql && /status/.test(row.sql) && !/dismissed/.test(row.sql)) {
+        sqlite.exec(`PRAGMA foreign_keys=OFF;
+          ALTER TABLE reports RENAME TO reports_old_mig;
+          CREATE TABLE reports(id INTEGER PRIMARY KEY,
+            reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            reported_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            conv_id INTEGER REFERENCES conversations(id) ON DELETE SET NULL,
+            reason TEXT, status TEXT DEFAULT 'open' CHECK(status IN ('open','resolved','dismissed')),
+            created_at INTEGER, action_taken TEXT DEFAULT '', room_id INTEGER);
+          INSERT INTO reports(id,reporter_id,reported_id,conv_id,reason,status,created_at,action_taken,room_id)
+            SELECT id,reporter_id,reported_id,conv_id,reason,status,created_at,
+              COALESCE(action_taken,''),room_id FROM reports_old_mig;
+          DROP TABLE reports_old_mig; PRAGMA foreign_keys=ON;`);
+      }
+    }
+  } catch (e) { console.warn('[sudfa] reports status migration skipped:', e.message); }
+  // seed icebreakers once
+  const ibCount = Number((await one('SELECT COUNT(*) c FROM icebreakers')).c);
+  if (ibCount === 0) for (const [category, text_ar, text_en] of ICEBREAKER_SEED)
+    await run('INSERT INTO icebreakers(category,text_ar,text_en,enabled,created_at) VALUES(?,?,?,1,?)',
+      [category, text_ar, text_en, Date.now()]);
   await exec(`UPDATE conversations SET last_activity=created_at WHERE last_activity=0 OR last_activity IS NULL`);
   await exec(`UPDATE queue SET last_seen=since WHERE last_seen=0 OR last_seen IS NULL`);
   // settings cache
@@ -134,16 +249,77 @@ async function initDb() {
 // M14: only permissions that are actually implemented are listed.
 const PERMISSIONS = {
   super_admin: ['*'],
-  admin: ['users.view','users.ban','reports.manage','ads.manage','stats.view','settings.manage','audit.view'],
-  moderator: ['users.view','reports.manage','stats.view'],
+  admin: ['users.view','users.ban','users.warn','reports.manage','ads.manage','stats.view',
+    'settings.manage','audit.view','rooms.manage','questions.manage','notifications.send',
+    'achievements.manage'],
+  moderator: ['users.view','users.warn','reports.manage','stats.view'],
   user: []
 };
 const hasPerm = (user, perm) =>
   !!user && (PERMISSIONS[user.role] || []).some(p => p === '*' || p === perm);
 const permList = user => user ? (user.role === 'super_admin'
-  ? ['users.view','users.ban','users.role','users.delete','reports.manage','ads.manage',
-     'stats.view','settings.manage','audit.view','backup']
+  ? ['users.view','users.ban','users.warn','users.role','users.delete','reports.manage','ads.manage',
+     'stats.view','settings.manage','audit.view','backup','rooms.manage','questions.manage',
+     'notifications.send','achievements.manage']
   : PERMISSIONS[user.role] || []) : [];
+
+const LANGUAGES = ['ar','en','fr','es','de','pt','tr','ur','hi','zh','ja','ko','ru','it','nl','fa','id','ms'];
+const INTEREST_SUGGESTIONS = ['music','movies','travel','sports','gaming','books','food','tech',
+  'art','history','nature','football','anime','photography','science','fashion'];
+const ICEBREAKER_CATEGORIES = ['funny','deep','travel','games','life'];
+const ICEBREAKER_SEED = [
+  ['funny','لو تقدر تاكل أكلة وحدة طول عمرك، وش بتختار؟','If you could eat only one food forever, what would it be?'],
+  ['funny','وش أغرب شي صار لك في مكان عام؟','What is the weirdest thing that happened to you in public?'],
+  ['funny','لو حيوانك الأليف يقدر يتكلم، وش أول شي بيقوله عنك؟','If your pet could talk, what would it say about you first?'],
+  ['funny','وش المهارة عديمة الفايدة اللي تتقنها؟','What useless skill are you secretly great at?'],
+  ['funny','لو فزت بمليون اليوم، وش أول شي غبي بتشتريه؟','If you won a million today, what silly thing would you buy first?'],
+  ['funny','وش أكثر موقف محرج ما تنساه؟','What is your most unforgettable embarrassing moment?'],
+  ['funny','لو حياتك فيلم كوميدي، وش بيكون اسمه؟','If your life were a comedy film, what would it be called?'],
+  ['funny','تفضل تطير ولا تصير غير مرئي؟ وليه؟','Would you rather fly or be invisible? Why?'],
+  ['deep','وش الشي اللي تتمنى الناس تفهمه عنك؟','What do you wish people understood about you?'],
+  ['deep','وش أكبر درس علمتك إياه الحياة؟','What is the biggest lesson life has taught you?'],
+  ['deep','لو تقدر ترجع بالزمن وتغير قرار واحد، وش بيكون؟','If you could change one past decision, what would it be?'],
+  ['deep','وش معنى السعادة بالنسبة لك؟','What does happiness mean to you?'],
+  ['deep','متى آخر مرة حسيت بفخر حقيقي بنفسك؟','When did you last feel truly proud of yourself?'],
+  ['deep','وش الخوف اللي ودك تتغلب عليه؟','What fear would you love to overcome?'],
+  ['deep','لو عندك سنة وحدة بس تعيشها، كيف بتقضيها؟','If you had only one year left, how would you spend it?'],
+  ['deep','وش الشي اللي يخليك تكمل رغم التعب؟','What keeps you going when things get hard?'],
+  ['travel','وش أجمل مدينة زرتها؟','What is the most beautiful city you have visited?'],
+  ['travel','لو تقدر تسافر أي مكان بكرة، وين بتروح؟','If you could travel anywhere tomorrow, where would you go?'],
+  ['travel','تفضل البحر ولا الجبال؟','Do you prefer the sea or the mountains?'],
+  ['travel','وش أكلة من بلد ثاني ودك تجربها؟','What food from another country do you want to try?'],
+  ['travel','وش أغرب عادة شفتها في بلد ثاني؟','What is the strangest custom you have seen abroad?'],
+  ['travel','لو تعيش سنة في بلد ثاني، أي بلد تختار؟','If you lived abroad for a year, which country would you pick?'],
+  ['travel','وش الشي اللي ما تسافر بدونه أبداً؟','What do you never travel without?'],
+  ['travel','رحلة برية طويلة ولا طيارة سريعة؟','Long road trip or quick flight?'],
+  ['games','وش لعبتك المفضلة وليه؟','What is your favorite game and why?'],
+  ['games','لو تصمم لعبة، وش بتكون فكرتها؟','If you designed a game, what would it be about?'],
+  ['games','تفضل تلعب لحالك ولا مع فريق؟','Do you prefer playing solo or with a team?'],
+  ['games','وش أصعب مرحلة أو بوس واجهته؟','What is the hardest level or boss you have faced?'],
+  ['games','لو تعيش داخل عالم لعبة، أي لعبة تختار؟','If you lived inside a game world, which game would you choose?'],
+  ['games','وش أول لعبة لعبتها في حياتك؟','What was the first game you ever played?'],
+  ['games','ألعاب جوال ولا كمبيوتر ولا كونسول؟','Mobile, PC, or console games?'],
+  ['games','لو عندك قوة خارقة من لعبة، وش بتختار؟','Which video-game superpower would you pick?'],
+  ['life','كيف يبدأ يومك المثالي؟','How does your perfect day start?'],
+  ['life','وش الهواية اللي ودك تتعلمها؟','What hobby do you want to learn?'],
+  ['life','قهوة ولا شاي؟ وكيف تحبها؟','Coffee or tea? And how do you take it?'],
+  ['life','وش أغنية ما تمل منها أبداً؟','What song do you never get tired of?'],
+  ['life','لو تقابل نفسك قبل عشر سنوات، وش بتقول لها؟','If you met yourself ten years ago, what would you say?'],
+  ['life','وش الشي الصغير اللي يفرحك كل يوم؟','What small thing makes you happy every day?'],
+  ['life','تفضل الصباح الباكر ولا سهر الليل؟','Early mornings or late nights?'],
+  ['life','وش حلمك اللي تشتغل عليه حالياً؟','What dream are you working on right now?']
+];
+const BADGES = {
+  first_chat: { name_ar: 'أول محادثة', name_en: 'First Chat', icon: '💬' },
+  social_10: { name_ar: 'اجتماعي', name_en: 'Social Butterfly', icon: '🦋' },
+  first_friend: { name_ar: 'أول صديق', name_en: 'First Friend', icon: '🤝' },
+  friends_5: { name_ar: 'دائرة الأصدقاء', name_en: 'Circle of Friends', icon: '👥' },
+  room_explorer: { name_ar: 'مستكشف الغرف', name_en: 'Room Explorer', icon: '🏠' },
+  globetrotter_5: { name_ar: 'رحّالة', name_en: 'Globetrotter', icon: '🌍' },
+  chatter_100: { name_ar: 'ثرثار', name_en: 'Chatterbox', icon: '🗣️' },
+  level_5: { name_ar: 'المستوى الخامس', name_en: 'Level 5', icon: '⭐' },
+  daily_7: { name_ar: 'أسبوع كامل', name_en: 'Full Week', icon: '📅' }
+};
 
 // ---------------------------------------------------------------- helpers
 const now = () => Date.now();
@@ -159,8 +335,208 @@ async function audit(actorId, action, detail = '') {
   try { await run('INSERT INTO audit_logs(actor_id,action,detail,created_at) VALUES(?,?,?,?)',
     [actorId || null, action, String(detail).slice(0, 300), now()]); } catch {}
 }
+const levelFromXp = xp => Math.floor(Math.sqrt(Math.max(0, Number(xp) || 0) / 100)) + 1;
+const isBannedUser = u => !!u && (!!u.banned || Number(u.banned_until || 0) > now());
+const parseJson = (s, d) => { try { const v = JSON.parse(s || ''); return v ?? d; } catch { return d; } };
 const publicUser = u => u && ({ id: u.id, username: u.username, country: u.country,
-  role: u.role, banned: !!u.banned, permissions: permList(u) });
+  role: u.role, banned: isBannedUser(u), banned_until: Number(u.banned_until || 0),
+  language: u.language || 'ar', avatar_color: u.avatar_color || '#7c3aed',
+  xp: Number(u.xp || 0), level: levelFromXp(u.xp), permissions: permList(u) });
+
+// text-only enforcement: no attachments, calls, data: URLs or base64 blobs
+const ATTACHMENT_FIELDS = ['attachment','attachments','file','files','image','images','audio',
+  'video','voice','media','call','sticker','gif','document','photo'];
+function textOnlyViolation(bodyObj, text) {
+  if (bodyObj && ATTACHMENT_FIELDS.some(f => bodyObj[f] !== undefined && bodyObj[f] !== null && bodyObj[f] !== ''))
+    return 'صدفة نصية فقط: المرفقات والمكالمات غير مدعومة';
+  const t = String(text || '');
+  if (/data\s*:\s*[\w.+-]+\/[\w.+-]+/i.test(t) || /;base64,/i.test(t))
+    return 'صدفة نصية فقط: لا يمكن إرسال ملفات أو صور مضمّنة';
+  for (const tok of t.split(/\s+/))
+    if (tok.length >= 200 && /^[A-Za-z0-9+/]+={0,2}$/.test(tok) && /[+/]/.test(tok))
+      return 'صدفة نصية فقط: لا يمكن إرسال بيانات مضمّنة';
+  return null;
+}
+function applyBannedWords(text) {
+  const list = getSetting('banned_words', '').split(/[\n,،]/).map(s => s.trim()).filter(Boolean);
+  if (!list.length) return { body: text, blocked: false };
+  let body = text, hit = false;
+  for (const w of list) {
+    const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(esc, 'gi');
+    if (re.test(body)) { hit = true; body = body.replace(re, '***'); }
+  }
+  return { body, blocked: hit && getSetting('banned_words_mode', 'mask') === 'block', hit };
+}
+async function notify(userId, type, title, body = '', data = {}) {
+  try {
+    if (!userId) return;
+    const u = await one('SELECT notif_prefs FROM users WHERE id=?', [userId]);
+    if (!u) return;
+    const prefs = parseJson(u.notif_prefs, {});
+    if (prefs.all === false || prefs[type] === false) return;
+    await run('INSERT INTO notifications(user_id,type,title,body,data,"read",created_at) VALUES(?,?,?,?,?,0,?)',
+      [userId, type, String(title).slice(0, 160), String(body).slice(0, 400),
+       JSON.stringify(data || {}), now()]);
+  } catch {}
+}
+async function checkAchievements(userId) {
+  try {
+    const u = await one('SELECT xp FROM users WHERE id=?', [userId]);
+    if (!u) return;
+    const cnt = async (sql, p) => Number((await one(sql, p)).c);
+    const [convs, friends, rooms, msgs, daily] = await Promise.all([
+      cnt('SELECT COUNT(*) c FROM conversations WHERE user_a=? OR user_b=?', [userId, userId]),
+      cnt("SELECT COUNT(*) c FROM friendships WHERE status='accepted' AND (requester_id=? OR addressee_id=?)", [userId, userId]),
+      cnt('SELECT COUNT(*) c FROM room_members WHERE user_id=? AND banned=0', [userId]),
+      cnt('SELECT COUNT(*) c FROM messages WHERE sender_id=?', [userId]),
+      cnt("SELECT COUNT(*) c FROM xp_events WHERE user_id=? AND kind='daily'", [userId])]);
+    const countryRows = await q(`SELECT DISTINCT o.country AS country FROM conversations c
+      JOIN users o ON o.id=CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END
+      WHERE c.user_a=? OR c.user_b=?`, [userId, userId, userId]);
+    const earned = [];
+    if (convs >= 1) earned.push('first_chat');
+    if (convs >= 10) earned.push('social_10');
+    if (friends >= 1) earned.push('first_friend');
+    if (friends >= 5) earned.push('friends_5');
+    if (rooms >= 1) earned.push('room_explorer');
+    if (countryRows.filter(r => r.country).length >= 5) earned.push('globetrotter_5');
+    if (msgs >= 100) earned.push('chatter_100');
+    if (levelFromXp(u.xp) >= 5) earned.push('level_5');
+    if (daily >= 7) earned.push('daily_7');
+    for (const code of earned) {
+      const r = await run('INSERT INTO achievements(user_id,code,earned_at) VALUES(?,?,?) ON CONFLICT DO NOTHING',
+        [userId, code, now()]);
+      if (r.changes > 0 && BADGES[code])
+        await notify(userId, 'achievement', 'إنجاز جديد ' + BADGES[code].icon,
+          BADGES[code].name_ar, { code });
+    }
+  } catch {}
+}
+async function awardXp(userId, kind, ref, points) {
+  try {
+    const r = await run('INSERT INTO xp_events(user_id,kind,ref,points,created_at) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',
+      [userId, kind, String(ref), points, now()]);
+    if (r.changes > 0) {
+      await run('UPDATE users SET xp=COALESCE(xp,0)+? WHERE id=?', [points, userId]);
+      await checkAchievements(userId);
+      return points;
+    }
+  } catch {}
+  return 0;
+}
+async function awardDaily(user) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!user || user.daily_last === today) return;
+  await run('UPDATE users SET daily_last=? WHERE id=?', [today, user.id]).catch(() => {});
+  user.daily_last = today;
+  await awardXp(user.id, 'daily', today, 10);
+}
+async function userStats(userId) {
+  const cnt = async (sql, p) => Number((await one(sql, p)).c);
+  const weekAgo = now() - 7 * 86400e3;
+  const [friends, convs, msgs, rooms, weekMsgs, weekConvs, weekXp] = await Promise.all([
+    cnt("SELECT COUNT(*) c FROM friendships WHERE status='accepted' AND (requester_id=? OR addressee_id=?)", [userId, userId]),
+    cnt('SELECT COUNT(*) c FROM conversations WHERE user_a=? OR user_b=?', [userId, userId]),
+    cnt('SELECT COUNT(*) c FROM messages WHERE sender_id=?', [userId]),
+    cnt('SELECT COUNT(*) c FROM room_members WHERE user_id=? AND banned=0', [userId]),
+    cnt('SELECT COUNT(*) c FROM messages WHERE sender_id=? AND created_at>?', [userId, weekAgo]),
+    cnt('SELECT COUNT(*) c FROM conversations WHERE (user_a=? OR user_b=?) AND created_at>?', [userId, userId, weekAgo]),
+    cnt('SELECT COALESCE(SUM(points),0) c FROM xp_events WHERE user_id=? AND created_at>?', [userId, weekAgo])]);
+  const countryRows = await q(`SELECT DISTINCT o.country AS country FROM conversations c
+    JOIN users o ON o.id=CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END
+    WHERE c.user_a=? OR c.user_b=?`, [userId, userId, userId]);
+  const countries = countryRows.map(r => r.country).filter(Boolean);
+  return { friends, conversations: convs, messages: msgs, rooms,
+    countries: countries.length, countryList: countries,
+    weekly: { messages: weekMsgs, conversations: weekConvs, xpEarned: weekXp } };
+}
+async function achievementsOf(userId) {
+  const rows = await q('SELECT code,earned_at FROM achievements WHERE user_id=? ORDER BY earned_at', [userId]);
+  const earnedMap = Object.fromEntries(rows.map(r => [r.code, r.earned_at]));
+  return Object.entries(BADGES).map(([code, b]) => ({ code, ...b,
+    earned: code in earnedMap, earned_at: earnedMap[code] || null }));
+}
+function profileView(u, { self = false, stats = null, achievements = null } = {}) {
+  const privacy = parseJson(u.privacy, {});
+  const show = k => self || privacy[k] !== false;
+  const v = { id: u.id, username: u.username, role: u.role,
+    country: show('show_country') ? (u.country || 'أخرى') : null,
+    language: u.language || 'ar',
+    bio: show('show_bio') ? (u.bio || '') : null,
+    interests: show('show_interests') ? parseJson(u.interests, []) : null,
+    avatar_color: u.avatar_color || '#7c3aed',
+    xp: Number(u.xp || 0), level: levelFromXp(u.xp),
+    online: show('show_online') ? (now() - (u.last_seen || 0) < 90e3) : null,
+    created_at: u.created_at };
+  if (stats && show('show_stats')) v.stats = stats;
+  if (achievements) v.achievements = achievements;
+  if (self) { v.privacy = privacy; v.notif_prefs = parseJson(u.notif_prefs, {});
+    v.warnings = Number(u.warnings || 0); v.banned = isBannedUser(u);
+    v.banned_until = Number(u.banned_until || 0); }
+  return v;
+}
+async function endConversation(conv, endedBy, reason) {
+  if (!conv || conv.status === 'ended') return false;
+  const state = reason === 'disconnected' ? 'DISCONNECTED' : 'ENDED';
+  const r = await run(`UPDATE conversations SET status='ended',state=?,ended_at=?,
+    end_reason=?,ended_by=? WHERE id=? AND status='active'`,
+    [state, now(), reason || 'ended', endedBy || null, conv.id]);
+  if (r.changes > 0) {
+    const otherId = endedBy ? (conv.user_a === endedBy ? conv.user_b : conv.user_a) : null;
+    if (otherId) await notify(otherId, 'conversation_ended', 'انتهت المحادثة',
+      reason === 'disconnected' ? 'انقطع اتصال الطرف الآخر' : 'أنهى الطرف الآخر المحادثة',
+      { conversationId: conv.id, reason: reason || 'ended' });
+    return true;
+  }
+  return false;
+}
+async function checkStaleConversation(conv, meId) {
+  if (!conv || conv.status !== 'active' || (conv.kind || 'random') !== 'random') return conv;
+  const otherId = conv.user_a === meId ? conv.user_b : conv.user_a;
+  const other = await one('SELECT last_seen FROM users WHERE id=?', [otherId]);
+  if (other && now() - (other.last_seen || 0) > 90e3 && now() - (conv.created_at || 0) > 10e3) {
+    if (await endConversation(conv, meId, 'disconnected'))
+      await notify(meId, 'conversation_ended', 'انتهت المحادثة', 'انقطع اتصال الطرف الآخر',
+        { conversationId: conv.id, reason: 'disconnected' });
+    return await one('SELECT * FROM conversations WHERE id=?', [conv.id]);
+  }
+  return conv;
+}
+async function sendFriendRequest(meId, targetId) {
+  if (meId === targetId) return { status: 400, error: 'لا يمكنك إضافة نفسك' };
+  const target = await one('SELECT * FROM users WHERE id=?', [targetId]);
+  if (!target || isBannedUser(target)) return { status: 404, error: 'المستخدم غير موجود' };
+  const blocked = await one(`SELECT 1 AS x FROM blocks WHERE
+    (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)`,
+    [meId, targetId, targetId, meId]);
+  if (blocked) return { status: 403, error: 'لا يمكن إرسال طلب لهذا المستخدم' };
+  const lo = Math.min(meId, targetId), hi = Math.max(meId, targetId);
+  const existing = await one('SELECT * FROM friendships WHERE requester_id=? AND addressee_id=?', [lo, hi]);
+  if (existing && existing.status === 'accepted')
+    return { status: 409, error: 'أنتم أصدقاء بالفعل', friendship: existing };
+  if (existing && existing.status === 'pending') {
+    if (existing.initiator_id === meId)
+      return { status: 409, error: 'الطلب مرسل بالفعل', friendship: existing };
+    // mutual request => auto-accept
+    await run("UPDATE friendships SET status='accepted',updated_at=? WHERE id=?", [now(), existing.id]);
+    await awardXp(meId, 'friend', 'friendship:' + existing.id, 20);
+    await awardXp(targetId, 'friend', 'friendship:' + existing.id, 20);
+    await notify(targetId, 'friend_accept', 'طلب صداقة مقبول', 'أصبحتم أصدقاء الآن', { userId: meId });
+    return { status: 200, accepted: true, mutual: true,
+      friendship: await one('SELECT * FROM friendships WHERE id=?', [existing.id]) };
+  }
+  const tPrivacy = parseJson(target.privacy, {});
+  if (tPrivacy.friend_requests === 'nobody')
+    return { status: 403, error: 'هذا المستخدم لا يستقبل طلبات صداقة' };
+  const info = await run(`INSERT INTO friendships(requester_id,addressee_id,initiator_id,status,created_at,updated_at)
+    VALUES(?,?,?,'pending',?,?)`, [lo, hi, meId, now(), now()]);
+  const me = await one('SELECT username FROM users WHERE id=?', [meId]);
+  await notify(targetId, 'friend_request', 'طلب صداقة جديد',
+    (me ? me.username : 'مستخدم') + ' يريد إضافتك صديقاً', { userId: meId, friendshipId: info.lastInsertRowid });
+  return { status: 201, accepted: false,
+    friendship: await one('SELECT * FROM friendships WHERE id=?', [info.lastInsertRowid]) };
+}
 
 // async scrypt with bounded concurrency (C3: no event-loop freeze)
 let scryptActive = 0; const scryptWaiters = [];
@@ -215,8 +591,10 @@ async function currentUser(req) {
   const s = await one('SELECT * FROM sessions WHERE token_hash=? AND expires>?', [sha(m[1]), now()]);
   if (!s) return null;
   const u = await one('SELECT * FROM users WHERE id=?', [s.user_id]);
-  if (u && now() - (u.last_seen || 0) > 60e3) // presence (m3), throttled
+  if (u && now() - (u.last_seen || 0) > 15e3) { // presence heartbeat, throttled
+    u.last_seen = now();
     run('UPDATE users SET last_seen=? WHERE id=?', [now(), u.id]).catch(() => {});
+  }
   return u;
 }
 
@@ -311,9 +689,13 @@ const FAVICON = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 
 async function convView(c, me) { // C6: null-safe for deleted partner
   const otherId = c.user_a === me.id ? c.user_b : c.user_a;
-  const other = await one('SELECT id,username,country,last_seen FROM users WHERE id=?', [otherId]);
-  return { id: c.id, status: c.status, created_at: c.created_at,
+  const other = await one('SELECT id,username,country,last_seen,language,avatar_color FROM users WHERE id=?', [otherId]);
+  return { id: c.id, status: c.status, kind: c.kind || 'random',
+    state: c.state || (c.status === 'ended' ? 'ENDED' : 'ACTIVE'),
+    created_at: c.created_at, ended_at: c.ended_at || null,
+    end_reason: c.end_reason || '', ended_by: c.ended_by || null,
     other: other ? { id: other.id, username: other.username, country: other.country || 'أخرى',
+                     language: other.language || 'ar', avatar_color: other.avatar_color || '#7c3aed',
                      online: now() - (other.last_seen || 0) < 90e3 }
                  : { id: otherId, username: 'مستخدم محذوف', country: 'أخرى', online: false } };
 }
@@ -328,6 +710,24 @@ async function deleteUserCascade(targetId) { // C6: no orphans
   await run('UPDATE reports SET reporter_id=NULL WHERE reporter_id=?', [targetId]);
   await run('UPDATE reports SET reported_id=NULL WHERE reported_id=?', [targetId]);
   await run('DELETE FROM blocks WHERE blocker_id=? OR blocked_id=?', [targetId, targetId]);
+  for (const sql of [
+    'DELETE FROM friendships WHERE requester_id=? OR addressee_id=? OR initiator_id=?',
+    'DELETE FROM notifications WHERE user_id=?',
+    'DELETE FROM achievements WHERE user_id=?',
+    'DELETE FROM xp_events WHERE user_id=?',
+    'DELETE FROM warnings WHERE user_id=?',
+    'DELETE FROM room_invites WHERE invitee_id=? OR inviter_id=?',
+    'DELETE FROM room_messages WHERE sender_id=?',
+    'DELETE FROM room_members WHERE user_id=?'])
+    await run(sql, sql.includes('OR') && sql.includes('friendships') ? [targetId, targetId, targetId]
+      : sql.includes('OR') ? [targetId, targetId] : [targetId]).catch(() => {});
+  const ownedRooms = await q('SELECT id FROM rooms WHERE owner_id=?', [targetId]).catch(() => []);
+  for (const r of ownedRooms) {
+    await run('DELETE FROM room_messages WHERE room_id=?', [r.id]).catch(() => {});
+    await run('DELETE FROM room_members WHERE room_id=?', [r.id]).catch(() => {});
+    await run('DELETE FROM room_invites WHERE room_id=?', [r.id]).catch(() => {});
+    await run('DELETE FROM rooms WHERE id=?', [r.id]).catch(() => {});
+  }
   await run('DELETE FROM sessions WHERE user_id=?', [targetId]);
   await run('DELETE FROM queue WHERE user_id=?', [targetId]);
   await run('UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?', [targetId]);
@@ -359,8 +759,8 @@ async function handle(req, res) {
   const p = url.pathname, method = req.method;
   const user = await currentUser(req);
 
-  // CSRF (C5): every POST needs our custom header or a same-origin Origin
-  if (method === 'POST') {
+  // CSRF (C5): every mutating request needs our custom header + same-origin Origin
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
     const origin = req.headers.origin;
     const host = req.headers.host;
     const originOk = !origin || (() => { try { return new URL(origin).host === host; } catch { return false; } })();
@@ -380,6 +780,22 @@ async function handle(req, res) {
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public,max-age=86400' });
     return res.end(method === 'HEAD' ? undefined : FAVICON);
   }
+  // PWA assets (created by frontend): serve from public/ when present
+  const PWA_FILES = { '/manifest.webmanifest': 'application/manifest+json; charset=utf-8',
+    '/sw.js': 'text/javascript; charset=utf-8', '/icon.svg': 'image/svg+xml' };
+  if ((method === 'GET' || method === 'HEAD') && PWA_FILES[p]) {
+    const file = path.join(__dirname, 'public', p.slice(1));
+    if (!fs.existsSync(file)) return sendJson(res, 404, { error: 'غير موجود' });
+    const data = fs.readFileSync(file);
+    res.writeHead(200, { 'Content-Type': PWA_FILES[p],
+      'Cache-Control': p === '/sw.js' ? 'no-cache, no-store, must-revalidate'
+        : 'public, max-age=86400',
+      ...(p === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}) });
+    return res.end(method === 'HEAD' ? undefined : data);
+  }
+  // text-only platform: attachment/call/media endpoints do not exist
+  if (/^\/api\/.*(upload|attachment|call|voice|video|media|sticker)/i.test(p))
+    return sendJson(res, 400, { error: 'صدفة نصية فقط: المرفقات والمكالمات غير مدعومة', textOnly: true });
   if (p === '/api/health') { // m8: real DB check
     try { await one('SELECT 1 AS ok'); }
     catch { return sendJson(res, 503, { ok: false, db: 'down' }); }
@@ -391,6 +807,9 @@ async function handle(req, res) {
     announcement: getSetting('announcement', ''),
     maintenance: getSetting('maintenance', '0') === '1',
     countries: COUNTRIES,
+    languages: LANGUAGES, interests: INTEREST_SUGGESTIONS,
+    icebreakerCategories: ICEBREAKER_CATEGORIES,
+    textOnly: true, translationProvider: 'MyMemory',
     // M6: only structured, validated AdSense units are exposed for rendering
     ads: (await q("SELECT id,name,placement,publisher_id,slot_id FROM ads WHERE enabled=1 AND publisher_id<>'' AND slot_id<>''"))
   });
@@ -430,7 +849,13 @@ async function handle(req, res) {
       if (/unique|duplicate/i.test(e.message)) return sendJson(res, 409, { error: 'اسم المستخدم أو البريد مستخدم' });
       throw e;
     }
+    if (LANGUAGES.includes(b.language))
+      await run('UPDATE users SET language=? WHERE id=?', [b.language, info.lastInsertRowid]);
+    if (Array.isArray(b.interests))
+      await run('UPDATE users SET interests=? WHERE id=?',
+        [JSON.stringify(b.interests.map(String).slice(0, 10)), info.lastInsertRowid]);
     const u = await one('SELECT * FROM users WHERE id=?', [info.lastInsertRowid]);
+    await awardDaily(u);
     await audit(u.id, 'user.register', `${username} ip=${ipTag(req)}`);
     await createSession(req, res, u.id);
     return sendJson(res, 201, { user: publicUser(u) });
@@ -450,7 +875,10 @@ async function handle(req, res) {
       await audit(u ? u.id : null, 'user.login.failed', `${username} ip=${ipTag(req)}`); // M13
       return sendJson(res, 401, { error: 'بيانات الدخول غير صحيحة' });
     }
-    if (u.banned) return sendJson(res, 403, { error: 'الحساب محظور', banned: true });
+    if (isBannedUser(u)) return sendJson(res, 403, { error: 'الحساب محظور', banned: true,
+      banned_until: Number(u.banned_until || 0) });
+    await run('UPDATE users SET last_seen=? WHERE id=?', [now(), u.id]);
+    await awardDaily(u);
     await audit(u.id, 'user.login', `${u.username} ip=${ipTag(req)}`);
     await createSession(req, res, u.id);
     return sendJson(res, 200, { user: publicUser(u) });
@@ -462,12 +890,20 @@ async function handle(req, res) {
       (isSecureReq(req) ? '; Secure' : ''));
     return sendJson(res, 200, { ok: true });
   }
-  if (p === '/api/me') return sendJson(res, 200, { user: publicUser(user) }); // M4: banned flag included
+  if (p === '/api/me') { // M4: banned flag included
+    if (user && !isBannedUser(user)) await awardDaily(user);
+    const fresh = user ? await one('SELECT * FROM users WHERE id=?', [user.id]) : null;
+    const unread = user ? Number((await one(
+      'SELECT COUNT(*) c FROM notifications WHERE user_id=? AND "read"=0', [user.id])).c) : 0;
+    return sendJson(res, 200, { user: publicUser(fresh || user),
+      unreadNotifications: unread, notificationsUnread: unread });
+  }
 
   if (!user) return sendJson(res, p.startsWith('/api/') ? 401 : 404,
     { error: p.startsWith('/api/') ? 'سجّل الدخول أولاً' : 'غير موجود' });
-  if (p.startsWith('/api/') && user.banned)
-    return sendJson(res, 403, { error: 'الحساب محظور', banned: true });
+  if (p.startsWith('/api/') && isBannedUser(user))
+    return sendJson(res, 403, { error: 'الحساب محظور', banned: true,
+      banned_until: Number(user.banned_until || 0) });
 
   // account self-service (M2/M4/C8)
   if (p === '/api/change-password' && method === 'POST') {
@@ -500,51 +936,637 @@ async function handle(req, res) {
     return sendJson(res, 200, { ok: true });
   }
 
-  // ----- Random matching (C7) -----
+  // ----- Profile / XP / achievements -----
+  if (p === '/api/profile' && method === 'GET') {
+    const stats = await userStats(user.id);
+    await run('UPDATE users SET weekly_stats=? WHERE id=?',
+      [JSON.stringify(stats.weekly), user.id]).catch(() => {});
+    const fresh = await one('SELECT * FROM users WHERE id=?', [user.id]);
+    return sendJson(res, 200, { profile: profileView(fresh, { self: true, stats,
+      achievements: await achievementsOf(user.id) }) });
+  }
+  if (p === '/api/profile' && (method === 'PUT' || method === 'POST')) {
+    const b = await readBody(req);
+    const sets = [], vals = [];
+    const set = (col, v) => { sets.push(col + '=?'); vals.push(v); };
+    if (b.language !== undefined) {
+      if (!LANGUAGES.includes(b.language)) return sendJson(res, 400, { error: 'لغة غير مدعومة' });
+      set('language', b.language);
+    }
+    if (b.country !== undefined) {
+      const c = String(b.country).trim().slice(0, 40);
+      if (!c || /[<>\n]/.test(c)) return sendJson(res, 400, { error: 'دولة غير صالحة' });
+      set('country', c);
+    }
+    if (b.bio !== undefined) {
+      const bio = String(b.bio).trim().slice(0, 300);
+      const v = textOnlyViolation(null, bio); if (v) return sendJson(res, 400, { error: v });
+      set('bio', applyBannedWords(bio).body);
+    }
+    if (b.interests !== undefined) {
+      if (!Array.isArray(b.interests)) return sendJson(res, 400, { error: 'الاهتمامات يجب أن تكون قائمة' });
+      const list = [...new Set(b.interests.map(x => String(x).trim().slice(0, 30)).filter(Boolean))].slice(0, 10);
+      set('interests', JSON.stringify(list));
+    }
+    if (b.avatar_color !== undefined) {
+      if (!/^#[0-9a-fA-F]{6}$/.test(String(b.avatar_color)))
+        return sendJson(res, 400, { error: 'لون غير صالح (مثال #7c3aed)' });
+      set('avatar_color', String(b.avatar_color));
+    }
+    if (b.privacy !== undefined) {
+      if (typeof b.privacy !== 'object' || !b.privacy) return sendJson(res, 400, { error: 'خصوصية غير صالحة' });
+      const cur = parseJson(user.privacy, {});
+      for (const k of ['show_country','show_bio','show_interests','show_stats','show_online'])
+        if (b.privacy[k] !== undefined) cur[k] = !!b.privacy[k];
+      if (b.privacy.friend_requests !== undefined) {
+        if (!['everyone','nobody'].includes(b.privacy.friend_requests))
+          return sendJson(res, 400, { error: 'إعداد طلبات الصداقة: everyone أو nobody' });
+        cur.friend_requests = b.privacy.friend_requests;
+      }
+      set('privacy', JSON.stringify(cur));
+    }
+    if (b.notif_prefs !== undefined) {
+      if (typeof b.notif_prefs !== 'object' || !b.notif_prefs)
+        return sendJson(res, 400, { error: 'تفضيلات إشعارات غير صالحة' });
+      const cur = parseJson(user.notif_prefs, {});
+      for (const [k, v] of Object.entries(b.notif_prefs))
+        if (/^[a-z_]{1,40}$/.test(k)) cur[k] = !!v;
+      set('notif_prefs', JSON.stringify(cur));
+    }
+    if (sets.length) await run(`UPDATE users SET ${sets.join(',')} WHERE id=?`, [...vals, user.id]);
+    const fresh = await one('SELECT * FROM users WHERE id=?', [user.id]);
+    return sendJson(res, 200, { ok: true, profile: profileView(fresh, { self: true,
+      stats: await userStats(user.id), achievements: await achievementsOf(user.id) }) });
+  }
+  const userProfileMatch = p.match(/^\/api\/users\/(\d+)\/profile$/);
+  if (userProfileMatch && method === 'GET') {
+    const target = await one('SELECT * FROM users WHERE id=?', [Number(userProfileMatch[1])]);
+    if (!target) return sendJson(res, 404, { error: 'المستخدم غير موجود' });
+    const lo = Math.min(user.id, target.id), hi = Math.max(user.id, target.id);
+    const fr = user.id === target.id ? null
+      : await one('SELECT * FROM friendships WHERE requester_id=? AND addressee_id=?', [lo, hi]);
+    return sendJson(res, 200, { profile: profileView(target, { self: user.id === target.id,
+      stats: await userStats(target.id), achievements: await achievementsOf(target.id) }),
+      isFriend: !!(fr && fr.status === 'accepted'),
+      friendStatus: fr ? fr.status : null,
+      friendInitiator: fr ? fr.initiator_id : null });
+  }
+  if (p === '/api/users/search' && method === 'GET') {
+    const qq = String(url.searchParams.get('q') || '').slice(0, 64);
+    if (qq.length < 2) return sendJson(res, 200, { users: [] });
+    const rows = await q(`SELECT * FROM users WHERE id<>? AND banned=0
+      AND LOWER(username) LIKE LOWER(?) ORDER BY username LIMIT 20`,
+      [user.id, '%' + qq.replace(/[%_]/g, '') + '%']);
+    return sendJson(res, 200, { users: rows.filter(u => !isBannedUser(u))
+      .map(u => profileView(u)) });
+  }
+  if (p === '/api/achievements' && method === 'GET') {
+    await checkAchievements(user.id);
+    const fresh = await one('SELECT xp FROM users WHERE id=?', [user.id]);
+    return sendJson(res, 200, { achievements: await achievementsOf(user.id),
+      badges: BADGES, xp: Number(fresh.xp || 0), level: levelFromXp(fresh.xp) });
+  }
+  if (p === '/api/leaderboard' && method === 'GET') {
+    const rows = await q(`SELECT id,username,country,language,avatar_color,xp,last_seen,privacy
+      FROM users WHERE banned=0 ORDER BY xp DESC, id ASC LIMIT 50`);
+    return sendJson(res, 200, { leaderboard: rows.filter(u => !isBannedUser(u)).map((u, i) => ({
+      rank: i + 1, id: u.id, username: u.username,
+      country: parseJson(u.privacy, {}).show_country === false ? null : u.country,
+      language: u.language || 'ar', avatar_color: u.avatar_color || '#7c3aed',
+      xp: Number(u.xp || 0), level: levelFromXp(u.xp) })) });
+  }
+  if (p === '/api/presence' && method === 'POST') {
+    await run('UPDATE users SET last_seen=? WHERE id=?', [now(), user.id]);
+    const active = await one(`SELECT * FROM conversations WHERE status='active'
+      AND kind='random' AND (user_a=? OR user_b=?) ORDER BY id DESC`, [user.id, user.id]);
+    const checked = active ? await checkStaleConversation(active, user.id) : null;
+    return sendJson(res, 200, { ok: true, online: true,
+      conversation: checked ? await convView(checked, user) : null });
+  }
+
+  // ----- Notifications -----
+  if (p === '/api/notifications' && method === 'GET') {
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
+    const rows = await q('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT ?',
+      [user.id, limit]);
+    const unread = Number((await one(
+      'SELECT COUNT(*) c FROM notifications WHERE user_id=? AND "read"=0', [user.id])).c);
+    return sendJson(res, 200, { unreadCount: unread, notifications: rows.map(n => ({
+      id: n.id, type: n.type, title: n.title, body: n.body,
+      data: parseJson(n.data, {}), read: !!n.read, created_at: n.created_at })) });
+  }
+  if (p === '/api/notifications/read-all' && method === 'POST') {
+    await run('UPDATE notifications SET "read"=1 WHERE user_id=?', [user.id]);
+    return sendJson(res, 200, { ok: true, unreadCount: 0 });
+  }
+  const notifRead = p.match(/^\/api\/notifications\/(\d+)\/read$/);
+  if (notifRead && method === 'POST') {
+    await run('UPDATE notifications SET "read"=1 WHERE id=? AND user_id=?',
+      [Number(notifRead[1]), user.id]);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // ----- Icebreakers -----
+  if (p === '/api/icebreaker' && method === 'GET') {
+    const category = String(url.searchParams.get('category') || '');
+    const exclude = String(url.searchParams.get('exclude') || '')
+      .split(',').map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 100);
+    let rows = await q('SELECT * FROM icebreakers WHERE enabled=1' +
+      (ICEBREAKER_CATEGORIES.includes(category) ? ' AND category=?' : ''),
+      ICEBREAKER_CATEGORIES.includes(category) ? [category] : []);
+    const fresh = rows.filter(r => !exclude.includes(r.id));
+    if (fresh.length) rows = fresh;
+    if (!rows.length) return sendJson(res, 404, { error: 'لا توجد أسئلة متاحة' });
+    const pick = rows[Math.floor(Math.random() * rows.length)];
+    return sendJson(res, 200, { icebreaker: { id: pick.id, category: pick.category,
+      text_ar: pick.text_ar, text_en: pick.text_en,
+      text: (user.language === 'en' ? pick.text_en : pick.text_ar) } });
+  }
+
+  // ----- Translation (MyMemory free API, cached, graceful fallback) -----
+  if (p === '/api/translate' && method === 'POST') {
+    if (!rateLimit('translate:' + user.id, 30, 60e3))
+      return sendJson(res, 429, { error: 'طلبات ترجمة كثيرة، انتظر قليلاً' });
+    const b = await readBody(req);
+    const text = String(b.text || '').trim();
+    const target = String(b.target || '').trim().toLowerCase();
+    if (!text || text.length > 500) return sendJson(res, 400, { error: 'النص مطلوب (حتى ٥٠٠ حرف)' });
+    if (!LANGUAGES.includes(target)) return sendJson(res, 400, { error: 'لغة هدف غير مدعومة' });
+    const v = textOnlyViolation(b, text); if (v) return sendJson(res, 400, { error: v });
+    const detect = t => {
+      if (/[\u0600-\u06FF]/.test(t)) return 'ar';
+      if (/[\u0400-\u04FF]/.test(t)) return 'ru';
+      if (/[\u4e00-\u9fff]/.test(t)) return 'zh';
+      if (/[\u3040-\u30ff]/.test(t)) return 'ja';
+      const low = ' ' + t.toLowerCase() + ' ';
+      if (/\b(hola|gracias|qué|cómo|porque|también)\b/.test(low)) return 'es';
+      if (/\b(bonjour|merci|comment|pourquoi|avec|vous)\b/.test(low)) return 'fr';
+      return 'en';
+    };
+    const source = detect(text);
+    const privacyNote = 'يُرسل النص إلى خدمة ترجمة خارجية مجانية (MyMemory) لترجمته؛ لا ترسل معلومات حساسة.';
+    if (source === target)
+      return sendJson(res, 200, { translatedText: text, source, target, cached: false, privacyNote });
+    const hash = sha(text);
+    const cached = await one('SELECT text FROM translations WHERE hash=? AND target=?', [hash, target]);
+    if (cached) return sendJson(res, 200, { translatedText: cached.text, source, target,
+      cached: true, privacyNote });
+    try {
+      if (process.env.TRANSLATE_DISABLED === '1') throw new Error('disabled');
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const apiUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) +
+        '&langpair=' + encodeURIComponent(source + '|' + target);
+      const resp = await fetch(apiUrl, { signal: ctrl.signal });
+      clearTimeout(timer);
+      const data = await resp.json();
+      const translated = data && data.responseData && data.responseData.translatedText;
+      if (!translated || Number(data.responseStatus) >= 400) throw new Error('provider');
+      await run(`INSERT INTO translations(hash,target,text,created_at) VALUES(?,?,?,?)
+        ON CONFLICT(hash,target) DO UPDATE SET text=?`,
+        [hash, target, String(translated).slice(0, 2000), now(), String(translated).slice(0, 2000)]);
+      return sendJson(res, 200, { translatedText: translated, source, target,
+        cached: false, privacyNote });
+    } catch {
+      return sendJson(res, 200, { error: 'تعذّرت الترجمة حالياً، جرّب لاحقاً',
+        fallback: true, translatedText: null, original: text, source, target, privacyNote });
+    }
+  }
+
+  // ----- Blocks list / unblock -----
+  if (p === '/api/blocks' && method === 'GET') {
+    const rows = await q(`SELECT u.id,u.username,u.country,u.avatar_color FROM blocks b
+      JOIN users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY u.username`, [user.id]);
+    return sendJson(res, 200, { blocks: rows });
+  }
+  const unblockMatch = p.match(/^\/api\/blocks\/(\d+)$/);
+  if (unblockMatch && method === 'DELETE') {
+    await run('DELETE FROM blocks WHERE blocker_id=? AND blocked_id=?',
+      [user.id, Number(unblockMatch[1])]);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // ----- Friends -----
+  const friendRowView = async (f) => {
+    const otherId = f.requester_id === user.id ? f.addressee_id : f.requester_id;
+    const o = await one('SELECT * FROM users WHERE id=?', [otherId]);
+    return { id: f.id, friendship_id: f.id, status: f.status,
+      initiator_id: f.initiator_id, created_at: f.created_at, updated_at: f.updated_at,
+      user: o ? profileView(o) : { id: otherId, username: 'مستخدم محذوف' } };
+  };
+  if (p === '/api/friends' && method === 'GET') {
+    const rows = await q(`SELECT * FROM friendships
+      WHERE requester_id=? OR addressee_id=? ORDER BY updated_at DESC`, [user.id, user.id]);
+    const friends = [], incoming = [], outgoing = [];
+    for (const f of rows) {
+      const view = await friendRowView(f);
+      if (f.status === 'accepted') friends.push(view);
+      else if (f.initiator_id === user.id) outgoing.push(view);
+      else incoming.push(view);
+    }
+    return sendJson(res, 200, { friends, incoming, outgoing });
+  }
+  if (p === '/api/friends/request' && method === 'POST') {
+    if (!rateLimit('friend-req:' + user.id, 30, 3600e3))
+      return sendJson(res, 429, { error: 'طلبات صداقة كثيرة، انتظر لاحقاً' });
+    const b = await readBody(req);
+    const targetId = Number(b.userId ?? b.user_id ?? b.id);
+    if (!Number.isInteger(targetId) || targetId <= 0)
+      return sendJson(res, 400, { error: 'userId مطلوب' });
+    const r = await sendFriendRequest(user.id, targetId);
+    if (r.error) return sendJson(res, r.status, { error: r.error });
+    return sendJson(res, r.status, { ok: true, accepted: !!r.accepted, mutual: !!r.mutual,
+      friendship: await friendRowView(r.friendship) });
+  }
+  const friendAction = p.match(/^\/api\/friends\/(\d+)\/(accept|reject|cancel|chat)$/);
+  if (friendAction && (method === 'POST' || (friendAction[2] === 'chat' && method === 'GET'))) {
+    const idNum = Number(friendAction[1]), act = friendAction[2];
+    if (act === 'chat') { // :id is the friend's userId
+      const lo = Math.min(user.id, idNum), hi = Math.max(user.id, idNum);
+      const fr = await one(`SELECT * FROM friendships WHERE requester_id=? AND addressee_id=?
+        AND status='accepted'`, [lo, hi]);
+      if (!fr) return sendJson(res, 403, { error: 'يمكنك مراسلة الأصدقاء فقط' });
+      let conv = await one(`SELECT * FROM conversations WHERE kind='friend' AND
+        ((user_a=? AND user_b=?) OR (user_a=? AND user_b=?)) ORDER BY id DESC`,
+        [user.id, idNum, idNum, user.id]);
+      if (conv && conv.status !== 'active') {
+        await run(`UPDATE conversations SET status='active',state='ACTIVE',ended_at=NULL,
+          end_reason='',ended_by=NULL,last_activity=? WHERE id=?`, [now(), conv.id]);
+        conv = await one('SELECT * FROM conversations WHERE id=?', [conv.id]);
+      }
+      if (!conv) {
+        const info = await run(`INSERT INTO conversations(user_a,user_b,status,kind,state,created_at,last_activity)
+          VALUES(?,?,'active','friend','ACTIVE',?,?)`, [lo, hi, now(), now()]);
+        conv = await one('SELECT * FROM conversations WHERE id=?', [info.lastInsertRowid]);
+      }
+      return sendJson(res, 200, { ok: true, conversation: await convView(conv, user) });
+    }
+    // accept/reject/cancel: :id is friendship id, or the other user's id
+    let f = await one(`SELECT * FROM friendships WHERE id=?
+      AND (requester_id=? OR addressee_id=?)`, [idNum, user.id, user.id]);
+    if (!f) {
+      const lo = Math.min(user.id, idNum), hi = Math.max(user.id, idNum);
+      f = await one('SELECT * FROM friendships WHERE requester_id=? AND addressee_id=?', [lo, hi]);
+    }
+    if (!f || f.status !== 'pending') return sendJson(res, 404, { error: 'الطلب غير موجود' });
+    if (act === 'accept') {
+      if (f.initiator_id === user.id) return sendJson(res, 403, { error: 'لا يمكنك قبول طلبك أنت' });
+      await run("UPDATE friendships SET status='accepted',updated_at=? WHERE id=?", [now(), f.id]);
+      await awardXp(user.id, 'friend', 'friendship:' + f.id, 20);
+      await awardXp(f.initiator_id, 'friend', 'friendship:' + f.id, 20);
+      await notify(f.initiator_id, 'friend_accept', 'طلب صداقة مقبول',
+        user.username + ' قبل طلب صداقتك', { userId: user.id });
+      const fresh = await one('SELECT * FROM friendships WHERE id=?', [f.id]);
+      return sendJson(res, 200, { ok: true, accepted: true, friendship: await friendRowView(fresh) });
+    }
+    if (act === 'reject' && f.initiator_id === user.id)
+      return sendJson(res, 403, { error: 'استخدم الإلغاء لطلبك أنت' });
+    if (act === 'cancel' && f.initiator_id !== user.id)
+      return sendJson(res, 403, { error: 'يمكنك إلغاء طلباتك أنت فقط' });
+    await run('DELETE FROM friendships WHERE id=?', [f.id]);
+    return sendJson(res, 200, { ok: true });
+  }
+  const friendDelete = p.match(/^\/api\/friends\/(\d+)$/);
+  if (friendDelete && method === 'DELETE') {
+    const otherId = Number(friendDelete[1]);
+    const lo = Math.min(user.id, otherId), hi = Math.max(user.id, otherId);
+    const r = await run('DELETE FROM friendships WHERE requester_id=? AND addressee_id=?', [lo, hi]);
+    return sendJson(res, 200, { ok: true, removed: r.changes > 0 });
+  }
+
+  // ----- Rooms (text only) -----
+  const roomView = async (room) => {
+    const cnt = Number((await one(
+      'SELECT COUNT(*) c FROM room_members WHERE room_id=? AND banned=0', [room.id])).c);
+    const mine = await one('SELECT role,banned FROM room_members WHERE room_id=? AND user_id=?',
+      [room.id, user.id]);
+    return { id: room.id, name: room.name, topic: room.topic || '', country: room.country || '',
+      language: room.language || 'ar', max_members: room.max_members,
+      is_private: !!room.is_private, owner_id: room.owner_id, created_at: room.created_at,
+      member_count: cnt, is_member: !!(mine && !mine.banned),
+      my_role: mine && !mine.banned ? mine.role : null, banned: !!(mine && mine.banned) };
+  };
+  const roomMember = (roomId, uid) =>
+    one('SELECT * FROM room_members WHERE room_id=? AND user_id=?', [roomId, uid]);
+  if (p === '/api/rooms' && method === 'GET') {
+    const qq = String(url.searchParams.get('q') || '').slice(0, 64);
+    const country = String(url.searchParams.get('country') || '').slice(0, 40);
+    const language = String(url.searchParams.get('language') || '').slice(0, 8);
+    let rows = await q('SELECT * FROM rooms ORDER BY id DESC LIMIT 200');
+    const invited = new Set((await q(
+      "SELECT room_id FROM room_invites WHERE invitee_id=? AND status='pending'", [user.id]))
+      .map(r => r.room_id));
+    const memberOf = new Set((await q(
+      'SELECT room_id FROM room_members WHERE user_id=? AND banned=0', [user.id])).map(r => r.room_id));
+    rows = rows.filter(r => (!r.is_private || memberOf.has(r.id) || invited.has(r.id) ||
+        hasPerm(user, 'rooms.manage')) &&
+      (!qq || (r.name + ' ' + (r.topic || '')).toLowerCase().includes(qq.toLowerCase())) &&
+      (!country || r.country === country) && (!language || r.language === language));
+    const rooms = [];
+    for (const r of rows.slice(0, 100)) rooms.push(await roomView(r));
+    return sendJson(res, 200, { rooms });
+  }
+  if (p === '/api/rooms' && method === 'POST') {
+    if (!rateLimit('room-create:' + user.id, 10, 3600e3))
+      return sendJson(res, 429, { error: 'أنشأت غرفاً كثيرة، انتظر لاحقاً' });
+    const b = await readBody(req);
+    const name = String(b.name || '').trim().slice(0, 60);
+    if (name.length < 2) return sendJson(res, 400, { error: 'اسم الغرفة مطلوب' });
+    const v = textOnlyViolation(b, name + ' ' + String(b.topic || ''));
+    if (v) return sendJson(res, 400, { error: v });
+    const maxMembers = Math.min(500, Math.max(2, Number(b.max_members) || 50));
+    const info = await run(`INSERT INTO rooms(name,topic,country,language,max_members,is_private,owner_id,created_at)
+      VALUES(?,?,?,?,?,?,?,?)`,
+      [applyBannedWords(name).body, String(b.topic || '').trim().slice(0, 200),
+       String(b.country || user.country || '').slice(0, 40),
+       LANGUAGES.includes(b.language) ? b.language : (user.language || 'ar'),
+       maxMembers, b.is_private ? 1 : 0, user.id, now()]);
+    await run("INSERT INTO room_members(room_id,user_id,role,joined_at,banned) VALUES(?,?,'owner',?,0)",
+      [info.lastInsertRowid, user.id, now()]);
+    await awardXp(user.id, 'room_join', 'room:' + info.lastInsertRowid, 5);
+    const room = await one('SELECT * FROM rooms WHERE id=?', [info.lastInsertRowid]);
+    return sendJson(res, 201, { ok: true, room: await roomView(room) });
+  }
+  const roomMatch = p.match(/^\/api\/rooms\/(\d+)(\/join|\/leave|\/members|\/messages|\/kick|\/ban|\/unban|\/invite|\/report)?$/);
+  if (roomMatch) {
+    const room = await one('SELECT * FROM rooms WHERE id=?', [Number(roomMatch[1])]);
+    if (!room) return sendJson(res, 404, { error: 'الغرفة غير موجودة' });
+    const action = roomMatch[2] || '';
+    const mine = await roomMember(room.id, user.id);
+    const isMember = !!(mine && !mine.banned);
+    const canMod = isMember && ['owner','mod'].includes(mine.role);
+    if (!action && method === 'GET') {
+      if (room.is_private && !isMember && !hasPerm(user, 'rooms.manage')) {
+        const inv = await one(`SELECT id FROM room_invites WHERE room_id=? AND invitee_id=?
+          AND status='pending'`, [room.id, user.id]);
+        if (!inv) return sendJson(res, 403, { error: 'غرفة خاصة' });
+      }
+      const members = await q(`SELECT m.user_id,m.role,m.joined_at,m.banned,
+        u.username,u.country,u.avatar_color,u.language,u.last_seen FROM room_members m
+        JOIN users u ON u.id=m.user_id WHERE m.room_id=? ORDER BY m.joined_at`, [room.id]);
+      return sendJson(res, 200, { room: await roomView(room),
+        members: members.filter(m => !m.banned || canMod).map(m => ({
+          user_id: m.user_id, username: m.username, country: m.country,
+          avatar_color: m.avatar_color, language: m.language, role: m.role,
+          banned: !!m.banned, joined_at: m.joined_at,
+          online: now() - (m.last_seen || 0) < 90e3 })) });
+    }
+    if (!action && method === 'DELETE') {
+      if (room.owner_id !== user.id && !hasPerm(user, 'rooms.manage'))
+        return sendJson(res, 403, { error: 'صاحب الغرفة فقط يمكنه حذفها' });
+      await run('DELETE FROM room_messages WHERE room_id=?', [room.id]);
+      await run('DELETE FROM room_members WHERE room_id=?', [room.id]);
+      await run('DELETE FROM room_invites WHERE room_id=?', [room.id]);
+      await run('DELETE FROM rooms WHERE id=?', [room.id]);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (action === '/join' && method === 'POST') {
+      if (mine && mine.banned) return sendJson(res, 403, { error: 'أنت محظور من هذه الغرفة' });
+      if (isMember) return sendJson(res, 200, { ok: true, room: await roomView(room) });
+      if (room.is_private) {
+        const inv = await one(`SELECT * FROM room_invites WHERE room_id=? AND invitee_id=?
+          AND status='pending'`, [room.id, user.id]);
+        if (!inv) return sendJson(res, 403, { error: 'غرفة خاصة: تحتاج دعوة' });
+        await run("UPDATE room_invites SET status='accepted' WHERE id=?", [inv.id]);
+      }
+      const cnt = Number((await one(
+        'SELECT COUNT(*) c FROM room_members WHERE room_id=? AND banned=0', [room.id])).c);
+      if (cnt >= room.max_members) return sendJson(res, 409, { error: 'الغرفة ممتلئة' });
+      await run(`INSERT INTO room_members(room_id,user_id,role,joined_at,banned)
+        VALUES(?,?,'member',?,0) ON CONFLICT(room_id,user_id) DO UPDATE SET banned=0,joined_at=?`,
+        [room.id, user.id, now(), now()]);
+      await awardXp(user.id, 'room_join', 'room:' + room.id, 5);
+      if (room.owner_id && room.owner_id !== user.id)
+        await notify(room.owner_id, 'room_join', 'عضو جديد في غرفتك',
+          user.username + ' انضم إلى ' + room.name, { roomId: room.id });
+      return sendJson(res, 200, { ok: true, room: await roomView(room) });
+    }
+    if (action === '/leave' && method === 'POST') {
+      if (!isMember) return sendJson(res, 400, { error: 'لست عضواً في الغرفة' });
+      await run('DELETE FROM room_members WHERE room_id=? AND user_id=?', [room.id, user.id]);
+      if (room.owner_id === user.id) {
+        const next = await one(`SELECT user_id FROM room_members WHERE room_id=? AND banned=0
+          ORDER BY CASE role WHEN 'mod' THEN 0 ELSE 1 END, joined_at ASC LIMIT 1`, [room.id]);
+        if (next) {
+          await run('UPDATE rooms SET owner_id=? WHERE id=?', [next.user_id, room.id]);
+          await run("UPDATE room_members SET role='owner' WHERE room_id=? AND user_id=?",
+            [room.id, next.user_id]);
+          await notify(next.user_id, 'room_owner', 'أصبحت صاحب الغرفة', room.name, { roomId: room.id });
+        } else {
+          await run('DELETE FROM room_messages WHERE room_id=?', [room.id]);
+          await run('DELETE FROM room_invites WHERE room_id=?', [room.id]);
+          await run('DELETE FROM rooms WHERE id=?', [room.id]);
+        }
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+    if (action === '/members' && method === 'GET') {
+      if (room.is_private && !isMember) return sendJson(res, 403, { error: 'غرفة خاصة' });
+      const members = await q(`SELECT m.user_id,m.role,m.joined_at,m.banned,
+        u.username,u.country,u.avatar_color,u.language,u.last_seen FROM room_members m
+        JOIN users u ON u.id=m.user_id WHERE m.room_id=? ORDER BY m.joined_at`, [room.id]);
+      return sendJson(res, 200, { members: members.filter(m => !m.banned || canMod).map(m => ({
+        user_id: m.user_id, username: m.username, country: m.country,
+        avatar_color: m.avatar_color, language: m.language, role: m.role,
+        banned: !!m.banned, joined_at: m.joined_at,
+        online: now() - (m.last_seen || 0) < 90e3 })) });
+    }
+    if (action === '/messages' && method === 'GET') {
+      if (!isMember) return sendJson(res, 403, { error: 'انضم للغرفة أولاً' });
+      const since = Number(url.searchParams.get('since') || 0);
+      const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 200)));
+      const msgs = await q(`SELECT m.id,m.room_id,m.sender_id,m.body,m.client_msg_id,m.kind,
+        m.created_at,u.username,u.avatar_color FROM room_messages m
+        LEFT JOIN users u ON u.id=m.sender_id
+        WHERE m.room_id=? AND m.id>? ORDER BY m.id ASC LIMIT ?`, [room.id, since, limit]);
+      return sendJson(res, 200, { messages: msgs });
+    }
+    if (action === '/messages' && method === 'POST') {
+      if (!isMember) return sendJson(res, 403, { error: 'انضم للغرفة أولاً' });
+      if (!rateLimit('room-msg:' + user.id, 120, 60e3))
+        return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر قليلاً' });
+      const b = await readBody(req);
+      const rawBody = String(b.body || '').trim().slice(0, 2000);
+      if (!rawBody) return sendJson(res, 400, { error: 'رسالة فارغة' });
+      const v = textOnlyViolation(b, rawBody); if (v) return sendJson(res, 400, { error: v });
+      const filtered = applyBannedWords(rawBody);
+      if (filtered.blocked) return sendJson(res, 400, { error: 'الرسالة تحتوي كلمات ممنوعة' });
+      const clientMsgId = b.client_msg_id ? String(b.client_msg_id).slice(0, 80) : null;
+      if (clientMsgId) {
+        const dup = await one('SELECT * FROM room_messages WHERE sender_id=? AND client_msg_id=?',
+          [user.id, clientMsgId]);
+        if (dup) return sendJson(res, 200, { deduped: true, message: dup });
+      }
+      const recent = await one(`SELECT * FROM room_messages WHERE room_id=? AND sender_id=?
+        AND body=? AND created_at>? ORDER BY id DESC LIMIT 1`,
+        [room.id, user.id, filtered.body, now() - 2500]);
+      if (recent) return sendJson(res, 200, { deduped: true, message: recent });
+      const info = await run(`INSERT INTO room_messages(room_id,sender_id,body,client_msg_id,kind,created_at)
+        VALUES(?,?,?,?,'text',?)`, [room.id, user.id, filtered.body, clientMsgId, now()]);
+      return sendJson(res, 201, { message: { id: info.lastInsertRowid, room_id: room.id,
+        sender_id: user.id, body: filtered.body, client_msg_id: clientMsgId,
+        kind: 'text', created_at: now(), username: user.username } });
+    }
+    if (['/kick','/ban','/unban'].includes(action) && method === 'POST') {
+      if (!canMod && !hasPerm(user, 'rooms.manage'))
+        return sendJson(res, 403, { error: 'صلاحية غير كافية' });
+      const b = await readBody(req);
+      const targetId = Number(b.userId ?? b.user_id);
+      if (!Number.isInteger(targetId)) return sendJson(res, 400, { error: 'userId مطلوب' });
+      if (targetId === room.owner_id) return sendJson(res, 403, { error: 'لا يمكن طرد صاحب الغرفة' });
+      const target = await roomMember(room.id, targetId);
+      if (action !== '/unban' && !target) return sendJson(res, 404, { error: 'العضو غير موجود' });
+      if (mine && mine.role === 'mod' && target && target.role !== 'member')
+        return sendJson(res, 403, { error: 'المشرف لا يطرد مشرفاً أو صاحب الغرفة' });
+      if (action === '/kick') {
+        await run('DELETE FROM room_members WHERE room_id=? AND user_id=?', [room.id, targetId]);
+        await notify(targetId, 'room_kick', 'تمت إزالتك من غرفة', room.name, { roomId: room.id });
+      } else if (action === '/ban') {
+        await run(`INSERT INTO room_members(room_id,user_id,role,joined_at,banned)
+          VALUES(?,?,'member',?,1) ON CONFLICT(room_id,user_id) DO UPDATE SET banned=1,role='member'`,
+          [room.id, targetId, now()]);
+        await notify(targetId, 'room_ban', 'تم حظرك من غرفة', room.name, { roomId: room.id });
+      } else {
+        await run('DELETE FROM room_members WHERE room_id=? AND user_id=? AND banned=1',
+          [room.id, targetId]);
+      }
+      await audit(user.id, 'room.' + action.slice(1), `room=${room.id} target=${targetId}`);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (action === '/invite' && method === 'POST') {
+      if (!isMember) return sendJson(res, 403, { error: 'انضم للغرفة أولاً' });
+      const b = await readBody(req);
+      const inviteeId = Number(b.userId ?? b.user_id);
+      if (!Number.isInteger(inviteeId) || inviteeId === user.id)
+        return sendJson(res, 400, { error: 'userId مطلوب' });
+      const invitee = await one('SELECT id FROM users WHERE id=?', [inviteeId]);
+      if (!invitee) return sendJson(res, 404, { error: 'المستخدم غير موجود' });
+      const existingMember = await roomMember(room.id, inviteeId);
+      if (existingMember && existingMember.banned)
+        return sendJson(res, 403, { error: 'هذا المستخدم محظور من الغرفة' });
+      if (existingMember) return sendJson(res, 409, { error: 'عضو بالفعل' });
+      await run(`INSERT INTO room_invites(room_id,inviter_id,invitee_id,status,created_at)
+        VALUES(?,?,?,'pending',?) ON CONFLICT(room_id,invitee_id)
+        DO UPDATE SET status='pending',inviter_id=?`,
+        [room.id, user.id, inviteeId, now(), user.id]);
+      await notify(inviteeId, 'room_invite', 'دعوة لغرفة',
+        user.username + ' دعاك إلى ' + room.name, { roomId: room.id });
+      return sendJson(res, 201, { ok: true });
+    }
+    if (action === '/report' && method === 'POST') {
+      if (!rateLimit('report:' + user.id, 10, 3600e3))
+        return sendJson(res, 429, { error: 'بلاغات كثيرة، انتظر لاحقاً' });
+      const b = await readBody(req);
+      await run(`INSERT INTO reports(reporter_id,reported_id,conv_id,reason,room_id,created_at)
+        VALUES(?,?,NULL,?,?,?)`,
+        [user.id, room.owner_id, ('[room:' + room.id + '] ' + String(b.reason || '')).slice(0, 300),
+         room.id, now()]);
+      await audit(user.id, 'report.room', `room=${room.id}`);
+      return sendJson(res, 201, { ok: true });
+    }
+    return sendJson(res, 404, { error: 'غير موجود' });
+  }
+
+  // ----- Random matching: smart scoring + random tiebreak -----
   const cleanupQueue = () => run('DELETE FROM queue WHERE last_seen<?', [now() - QUEUE_TTL_MS]);
   const activeConv = () => one(
-    "SELECT * FROM conversations WHERE status='active' AND (user_a=? OR user_b=?) ORDER BY id DESC",
-    [user.id, user.id]);
+    `SELECT * FROM conversations WHERE status='active' AND kind='random'
+     AND (user_a=? OR user_b=?) ORDER BY id DESC`, [user.id, user.id]);
   if (p === '/api/match' && method === 'POST') {
     if (!rateLimit('match:' + user.id, 30, 60e3))
       return sendJson(res, 429, { error: 'طلبات مطابقة كثيرة، انتظر قليلاً' });
     const b = await readBody(req).catch(() => ({}));
+    await run('UPDATE users SET last_seen=? WHERE id=?', [now(), user.id]);
     await cleanupQueue();
     let active = await activeConv();
-    if (active && (b.forceNew || now() - (active.last_activity || active.created_at) > STALE_ACTIVE_MS)) {
-      await run("UPDATE conversations SET status='ended' WHERE id=?", [active.id]);
+    if (active) active = await checkStaleConversation(active, user.id);
+    if (active && active.status === 'active' &&
+        (b.forceNew || now() - (active.last_activity || active.created_at) > STALE_ACTIVE_MS)) {
+      await endConversation(active, user.id, b.forceNew ? 'next' : 'stale');
       await audit(user.id, 'conversation.end', `conv=${active.id} forceNew=${!!b.forceNew}`);
       active = null;
     }
-    if (active) return sendJson(res, 200, { matched: true, conversation: await convView(active, user) });
-    // m2: genuinely random among fresh waiters
-    const waiting = await one(`
-      SELECT q.user_id FROM queue q JOIN users u ON u.id=q.user_id
-      WHERE q.user_id<>? AND u.banned=0 AND q.last_seen>?
+    if (active && active.status === 'active')
+      return sendJson(res, 200, { matched: true, conversation: await convView(active, user) });
+    const countryPref = String(b.country ?? b.country_pref ?? '').trim().slice(0, 40);
+    const languagePref = LANGUAGES.includes(b.language ?? b.language_pref)
+      ? (b.language ?? b.language_pref) : '';
+    const myInterests = Array.isArray(b.interests)
+      ? b.interests.map(x => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 10)
+      : parseJson(user.interests, []);
+    const candidates = await q(`
+      SELECT q.user_id, q.since, q.country_pref, q.language_pref, q.interests AS q_interests,
+        u.country, u.language, u.interests, u.last_partner_id, u.last_partner_at
+      FROM queue q JOIN users u ON u.id=q.user_id
+      WHERE q.user_id<>? AND u.banned=0 AND COALESCE(u.banned_until,0)<=? AND q.last_seen>?
         AND q.user_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id=?)
         AND q.user_id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id=?)
-      ORDER BY RANDOM() LIMIT 1`, [user.id, now() - QUEUE_TTL_MS, user.id, user.id]);
+      ORDER BY q.since ASC LIMIT 50`,
+      [user.id, now(), now() - QUEUE_TTL_MS, user.id, user.id]);
+    const recentWindow = 10 * 60e3;
+    const eligible = candidates.filter(c =>
+      !(user.last_partner_id === c.user_id && now() - (user.last_partner_at || 0) < recentWindow) &&
+      !(c.last_partner_id === user.id && now() - (c.last_partner_at || 0) < recentWindow));
+    let waiting = null, bestScore = -1;
+    for (const c of eligible) {
+      let score = Math.random(); // random tiebreak keeps matching genuinely random
+      const cInterests = parseJson(c.q_interests, []).length
+        ? parseJson(c.q_interests, []) : parseJson(c.interests, []);
+      if (languagePref && c.language === languagePref) score += 3;
+      if (c.language_pref && c.language_pref === (user.language || 'ar')) score += 3;
+      if (!languagePref && !c.language_pref && c.language === (user.language || 'ar')) score += 1;
+      if (countryPref && c.country === countryPref) score += 3;
+      if (c.country_pref && c.country_pref === user.country) score += 3;
+      score += 2 * myInterests.filter(i => cInterests.includes(i)).length;
+      score += Math.min(1, (now() - c.since) / 60e3); // fairness for long waiters
+      if (score > bestScore) { bestScore = score; waiting = c; }
+    }
     if (waiting) {
       await run('DELETE FROM queue WHERE user_id IN (?,?)', [user.id, waiting.user_id]);
       const info = await run(
-        "INSERT INTO conversations(user_a,user_b,status,created_at,last_activity) VALUES(?,?,'active',?,?)",
+        `INSERT INTO conversations(user_a,user_b,status,kind,state,created_at,last_activity)
+         VALUES(?,?,'active','random','ACTIVE',?,?)`,
         [waiting.user_id, user.id, now(), now()]);
       const conv = await one('SELECT * FROM conversations WHERE id=?', [info.lastInsertRowid]);
+      await run('UPDATE users SET last_partner_id=?,last_partner_at=?,last_seen=? WHERE id=?',
+        [waiting.user_id, now(), now(), user.id]);
+      await run('UPDATE users SET last_partner_id=?,last_partner_at=?,last_seen=? WHERE id=?',
+        [user.id, now(), now(), waiting.user_id]);
+      // XP: 5 per match, capped at 10 rewarded matches/day (anti-farm)
+      for (const uid of [user.id, waiting.user_id]) {
+        const todayCount = Number((await one(
+          "SELECT COUNT(*) c FROM xp_events WHERE user_id=? AND kind='match' AND created_at>?",
+          [uid, now() - 86400e3])).c);
+        if (todayCount < 10) await awardXp(uid, 'match', 'conv:' + conv.id, 5);
+        const other = await one('SELECT country FROM users WHERE id=?',
+          [uid === user.id ? waiting.user_id : user.id]);
+        if (other && other.country) await awardXp(uid, 'country', 'country:' + other.country, 5);
+      }
       await audit(user.id, 'conversation.match', `conv=${conv.id}`);
       return sendJson(res, 200, { matched: true, conversation: await convView(conv, user) });
     }
-    await run(`INSERT INTO queue(user_id,since,last_seen) VALUES(?,?,?)
-      ON CONFLICT(user_id) DO UPDATE SET since=?,last_seen=?`,
-      [user.id, now(), now(), now(), now()]);
-    return sendJson(res, 200, { matched: false, waiting: true });
+    await run(`INSERT INTO queue(user_id,since,last_seen,country_pref,language_pref,interests)
+      VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
+      last_seen=?,country_pref=?,language_pref=?,interests=?`,
+      [user.id, now(), now(), countryPref, languagePref, JSON.stringify(myInterests),
+       now(), countryPref, languagePref, JSON.stringify(myInterests)]);
+    return sendJson(res, 200, { matched: false, waiting: true, state: 'WAITING' });
   }
   if (p === '/api/match/status') {
     await run('UPDATE queue SET last_seen=? WHERE user_id=?', [now(), user.id]); // heartbeat
-    const active = await activeConv();
-    if (active) return sendJson(res, 200, { matched: true, conversation: await convView(active, user) });
+    await run('UPDATE users SET last_seen=? WHERE id=?', [now(), user.id]);
+    let active = await activeConv();
+    if (active) {
+      active = await checkStaleConversation(active, user.id);
+      if (active.status === 'active')
+        return sendJson(res, 200, { matched: true, conversation: await convView(active, user) });
+      return sendJson(res, 200, { matched: false, waiting: false, ended: true,
+        reason: active.end_reason || 'disconnected', conversation: await convView(active, user) });
+    }
     const row = await one('SELECT * FROM queue WHERE user_id=? AND last_seen>?',
       [user.id, now() - QUEUE_TTL_MS]);
-    return sendJson(res, 200, { matched: false, waiting: !!row });
+    return sendJson(res, 200, { matched: false, waiting: !!row,
+      state: row ? 'WAITING' : null });
   }
   if (p === '/api/match/cancel' && method === 'POST') {
     await run('DELETE FROM queue WHERE user_id=?', [user.id]);
@@ -552,46 +1574,66 @@ async function handle(req, res) {
   }
 
   // ----- Conversations & messages -----
-  if (p === '/api/conversations') {
+  if (p === '/api/conversations' && method === 'GET') {
     const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
     const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
-    // M10: single query (no N+1), unread counts (m3)
+    const kindFilter = ['random','friend'].includes(url.searchParams.get('kind'))
+      ? url.searchParams.get('kind') : null;
     const rows = await q(`
       SELECT c.*, o.username AS other_name, o.country AS other_country, o.last_seen AS other_seen,
+        o.language AS other_language, o.avatar_color AS other_color,
         (SELECT body FROM messages m WHERE m.conv_id=c.id ORDER BY m.id DESC LIMIT 1) AS last_body,
         (SELECT COUNT(*) FROM messages m WHERE m.conv_id=c.id AND m.sender_id<>?
            AND m.id > COALESCE((SELECT last_read_id FROM conv_reads r
              WHERE r.conv_id=c.id AND r.user_id=?),0)) AS unread
       FROM conversations c
       LEFT JOIN users o ON o.id = CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END
-      WHERE c.user_a=? OR c.user_b=? ORDER BY c.id DESC LIMIT ? OFFSET ?`,
-      [user.id, user.id, user.id, user.id, user.id, limit, offset]);
+      WHERE (c.user_a=? OR c.user_b=?) ${kindFilter ? "AND c.kind=?" : ''}
+      ORDER BY c.id DESC LIMIT ? OFFSET ?`,
+      kindFilter ? [user.id, user.id, user.id, user.id, user.id, kindFilter, limit, offset]
+                 : [user.id, user.id, user.id, user.id, user.id, limit, offset]);
     return sendJson(res, 200, { conversations: rows.map(c => ({
-      id: c.id, status: c.status, created_at: c.created_at, unread: Number(c.unread || 0),
+      id: c.id, status: c.status, kind: c.kind || 'random',
+      state: c.state || (c.status === 'ended' ? 'ENDED' : 'ACTIVE'),
+      created_at: c.created_at, ended_at: c.ended_at || null,
+      end_reason: c.end_reason || '', unread: Number(c.unread || 0),
       other: { id: c.user_a === user.id ? c.user_b : c.user_a,
         username: c.other_name || 'مستخدم محذوف', country: c.other_country || 'أخرى',
+        language: c.other_language || 'ar', avatar_color: c.other_color || '#7c3aed',
         online: now() - (c.other_seen || 0) < 90e3 },
       last: c.last_body ? { body: c.last_body } : null })) });
   }
-  const convMatch = p.match(/^\/api\/conversations\/(\d+)(\/messages|\/end|\/report|\/block|\/typing)?$/);
+  const convMatch = p.match(/^\/api\/conversations\/(\d+)(\/messages|\/end|\/report|\/block|\/typing|\/friend-request|\/icebreaker)?$/);
   if (convMatch) {
-    const conv = await one('SELECT * FROM conversations WHERE id=?', [Number(convMatch[1])]);
+    let conv = await one('SELECT * FROM conversations WHERE id=?', [Number(convMatch[1])]);
     if (!conv || (conv.user_a !== user.id && conv.user_b !== user.id))
       return sendJson(res, 404, { error: 'المحادثة غير موجودة' });
     const action = convMatch[2] || '';
     const otherId = conv.user_a === user.id ? conv.user_b : conv.user_a;
+    await run('UPDATE users SET last_seen=? WHERE id=?', [now(), user.id]);
     if (action === '/messages' && method === 'GET') {
+      conv = await checkStaleConversation(conv, user.id);
       const since = Number(url.searchParams.get('since') || 0);
       const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 200)));
+      // fetching = delivered + read for the partner's messages
+      await run(`UPDATE messages SET delivered_at=COALESCE(delivered_at,?),
+        read_at=COALESCE(read_at,?) WHERE conv_id=? AND sender_id<>?`,
+        [now(), now(), conv.id, user.id]);
       const msgs = await q(
-        'SELECT id,sender_id,body,created_at FROM messages WHERE conv_id=? AND id>? ORDER BY id ASC LIMIT ?',
+        `SELECT id,conv_id,sender_id,body,kind,client_msg_id,reply_to_id,
+         delivered_at,read_at,created_at FROM messages
+         WHERE conv_id=? AND id>? ORDER BY id ASC LIMIT ?`,
         [conv.id, since, limit]);
       if (msgs.length) await run(`INSERT INTO conv_reads(conv_id,user_id,last_read_id) VALUES(?,?,?)
         ON CONFLICT(conv_id,user_id) DO UPDATE SET last_read_id=?`,
         [conv.id, user.id, msgs[msgs.length - 1].id, msgs[msgs.length - 1].id]);
       const typing = await one(
         'SELECT typing_until FROM conv_reads WHERE conv_id=? AND user_id=?', [conv.id, otherId]);
+      const other = await one('SELECT last_seen FROM users WHERE id=?', [otherId]);
       return sendJson(res, 200, { messages: msgs, status: conv.status,
+        kind: conv.kind || 'random', state: conv.state || 'ACTIVE',
+        end_reason: conv.end_reason || '', ended_by: conv.ended_by || null,
+        otherOnline: !!(other && now() - (other.last_seen || 0) < 90e3),
         typing: !!(typing && typing.typing_until > now()) });
     }
     if (action === '/typing' && method === 'POST') {
@@ -601,25 +1643,104 @@ async function handle(req, res) {
       return sendJson(res, 200, { ok: true });
     }
     if (action === '/messages' && method === 'POST') {
-      if (conv.status !== 'active') return sendJson(res, 400, { error: 'المحادثة منتهية' });
+      conv = await checkStaleConversation(conv, user.id);
+      if (conv.status !== 'active')
+        return sendJson(res, 400, { error: 'المحادثة منتهية', ended: true,
+          reason: conv.end_reason || 'ended' });
       if (!rateLimit('msg:' + user.id, 120, 60e3))
         return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر قليلاً' });
       const blocked = await one(
         'SELECT 1 AS x FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)',
         [user.id, otherId, otherId, user.id]);
-      if (blocked) return sendJson(res, 403, { error: 'هذه المحادثة محظورة' }); // M12
+      if (blocked) return sendJson(res, 403, { error: 'هذه المحادثة محظورة' });
+      if ((conv.kind || 'random') === 'friend') {
+        const lo = Math.min(user.id, otherId), hi = Math.max(user.id, otherId);
+        const fr = await one(`SELECT id FROM friendships WHERE requester_id=? AND addressee_id=?
+          AND status='accepted'`, [lo, hi]);
+        if (!fr) return sendJson(res, 403, { error: 'لم تعودا صديقين' });
+      }
       const b = await readBody(req);
-      const body = String(b.body || '').trim().slice(0, 2000);
-      if (!body) return sendJson(res, 400, { error: 'رسالة فارغة' });
+      const rawBody = String(b.body || '').trim().slice(0, 2000);
+      if (!rawBody) return sendJson(res, 400, { error: 'رسالة فارغة' });
+      const v = textOnlyViolation(b, rawBody); if (v) return sendJson(res, 400, { error: v });
+      const filtered = applyBannedWords(rawBody);
+      if (filtered.blocked) return sendJson(res, 400, { error: 'الرسالة تحتوي كلمات ممنوعة' });
+      const body = filtered.body;
+      const clientMsgId = b.client_msg_id ? String(b.client_msg_id).slice(0, 80) : null;
+      if (clientMsgId) {
+        const dup = await one('SELECT * FROM messages WHERE sender_id=? AND client_msg_id=?',
+          [user.id, clientMsgId]);
+        if (dup) return sendJson(res, 200, { deduped: true, message: dup });
+      }
+      const recent = await one(`SELECT * FROM messages WHERE conv_id=? AND sender_id=?
+        AND body=? AND created_at>? ORDER BY id DESC LIMIT 1`,
+        [conv.id, user.id, body, now() - 2500]);
+      if (recent) return sendJson(res, 200, { deduped: true, message: recent });
+      let replyTo = null;
+      if (b.reply_to_id) {
+        const parent = await one('SELECT id FROM messages WHERE id=? AND conv_id=?',
+          [Number(b.reply_to_id), conv.id]);
+        if (!parent) return sendJson(res, 400, { error: 'الرسالة المُرد عليها غير موجودة' });
+        replyTo = parent.id;
+      }
       const info = await run(
-        'INSERT INTO messages(conv_id,sender_id,body,created_at) VALUES(?,?,?,?)',
-        [conv.id, user.id, body, now()]);
+        `INSERT INTO messages(conv_id,sender_id,body,kind,client_msg_id,reply_to_id,created_at)
+         VALUES(?,?,?,'text',?,?,?)`,
+        [conv.id, user.id, body, clientMsgId, replyTo, now()]);
       await run('UPDATE conversations SET last_activity=? WHERE id=?', [now(), conv.id]);
-      return sendJson(res, 201, { message: { id: info.lastInsertRowid,
-        sender_id: user.id, body, created_at: now() } });
+      const sentCount = Number((await one(
+        'SELECT COUNT(*) c FROM messages WHERE sender_id=?', [user.id])).c);
+      if (sentCount === 1) await awardXp(user.id, 'message', 'first', 5);
+      if (sentCount % 50 === 0)
+        await awardXp(user.id, 'message', 'milestone:' + sentCount, 10);
+      else await checkAchievements(user.id);
+      return sendJson(res, 201, { message: { id: info.lastInsertRowid, conv_id: conv.id,
+        sender_id: user.id, body, kind: 'text', client_msg_id: clientMsgId,
+        reply_to_id: replyTo, delivered_at: null, read_at: null, created_at: now() } });
+    }
+    if (action === '/friend-request' && method === 'POST') {
+      const r = await sendFriendRequest(user.id, otherId);
+      if (r.error) return sendJson(res, r.status, { error: r.error });
+      return sendJson(res, r.status, { ok: true, accepted: !!r.accepted, mutual: !!r.mutual,
+        friendshipId: r.friendship.id });
+    }
+    if (action === '/icebreaker' && method === 'POST') {
+      if (conv.status !== 'active') return sendJson(res, 400, { error: 'المحادثة منتهية' });
+      if (!rateLimit('icebreaker:' + user.id, 20, 60e3))
+        return sendJson(res, 429, { error: 'أسئلة كثيرة بسرعة، انتظر قليلاً' });
+      const b = await readBody(req).catch(() => ({}));
+      let pick = null;
+      if (b.icebreakerId || b.id)
+        pick = await one('SELECT * FROM icebreakers WHERE id=? AND enabled=1',
+          [Number(b.icebreakerId || b.id)]);
+      if (!pick) {
+        const category = ICEBREAKER_CATEGORIES.includes(b.category) ? b.category : null;
+        const exclude = Array.isArray(b.exclude) ? b.exclude.map(Number) : [];
+        let rows = await q('SELECT * FROM icebreakers WHERE enabled=1' +
+          (category ? ' AND category=?' : ''), category ? [category] : []);
+        const fresh = rows.filter(r => !exclude.includes(r.id));
+        if (fresh.length) rows = fresh;
+        if (rows.length) pick = rows[Math.floor(Math.random() * rows.length)];
+      }
+      if (!pick) return sendJson(res, 404, { error: 'لا توجد أسئلة متاحة' });
+      const text = user.language === 'en' ? pick.text_en : pick.text_ar;
+      const info = await run(
+        `INSERT INTO messages(conv_id,sender_id,body,kind,created_at)
+         VALUES(?,?,?,'system',?)`, [conv.id, user.id, '🧊 ' + text, now()]);
+      await run('UPDATE conversations SET last_activity=? WHERE id=?', [now(), conv.id]);
+      return sendJson(res, 201, { ok: true,
+        icebreaker: { id: pick.id, category: pick.category,
+          text_ar: pick.text_ar, text_en: pick.text_en, text },
+        message: { id: info.lastInsertRowid, conv_id: conv.id, sender_id: user.id,
+          body: '🧊 ' + text, kind: 'system', created_at: now() } });
     }
     if (action === '/end' && method === 'POST') {
-      await run("UPDATE conversations SET status='ended' WHERE id=?", [conv.id]);
+      const b = await readBody(req).catch(() => ({}));
+      if (conv.status === 'ended')
+        return sendJson(res, 200, { ok: true, alreadyEnded: true,
+          reason: conv.end_reason || 'ended' });
+      await run("UPDATE conversations SET state='ENDING' WHERE id=?", [conv.id]);
+      await endConversation(conv, user.id, String(b.reason || 'ended').slice(0, 40));
       await audit(user.id, 'conversation.end', `conv=${conv.id}`);
       return sendJson(res, 200, { ok: true });
     }
@@ -629,7 +1750,7 @@ async function handle(req, res) {
       const dup = await one(
         "SELECT id FROM reports WHERE reporter_id=? AND conv_id=? AND status='open'",
         [user.id, conv.id]);
-      if (dup) return sendJson(res, 409, { error: 'بلاغك عن هذه المحادثة قيد المراجعة' }); // M12
+      if (dup) return sendJson(res, 409, { error: 'بلاغك عن هذه المحادثة قيد المراجعة' });
       const b = await readBody(req);
       await run('INSERT INTO reports(reporter_id,reported_id,conv_id,reason,created_at) VALUES(?,?,?,?,?)',
         [user.id, otherId, conv.id, String(b.reason || '').slice(0, 300), now()]);
@@ -639,11 +1760,15 @@ async function handle(req, res) {
     if (action === '/block' && method === 'POST') {
       await run('INSERT INTO blocks(blocker_id,blocked_id) VALUES(?,?) ON CONFLICT DO NOTHING',
         [user.id, otherId]);
-      await run("UPDATE conversations SET status='ended' WHERE id=?", [conv.id]);
-      await run('DELETE FROM queue WHERE user_id IN (?,?)', [user.id, otherId]); // M12
+      await endConversation(conv, user.id, 'blocked');
+      await run('DELETE FROM queue WHERE user_id IN (?,?)', [user.id, otherId]);
+      const lo = Math.min(user.id, otherId), hi = Math.max(user.id, otherId);
+      await run('DELETE FROM friendships WHERE requester_id=? AND addressee_id=?', [lo, hi]);
       await audit(user.id, 'user.block', `blocked=${otherId}`);
       return sendJson(res, 200, { ok: true });
     }
+    if (!action && method === 'GET')
+      return sendJson(res, 200, { conversation: await convView(conv, user) });
   }
 
   // ----- Admin (RBAC enforced server-side) -----
@@ -656,11 +1781,30 @@ async function handle(req, res) {
       if (!need('stats.view')) return deny();
       const one1 = async sql => Number((await one(sql)).c);
       await cleanupQueue();
+      const todayStart = new Date(); todayStart.setUTCHours(0, 0, 0, 0);
+      const regRows = await q('SELECT created_at FROM users WHERE created_at>?',
+        [now() - 7 * 86400e3]);
+      const byDay = {};
+      for (const r of regRows) {
+        const d = new Date(Number(r.created_at)).toISOString().slice(0, 10);
+        byDay[d] = (byDay[d] || 0) + 1;
+      }
       return sendJson(res, 200, {
         users: await one1('SELECT COUNT(*) c FROM users'),
+        onlineNow: Number((await one('SELECT COUNT(*) c FROM users WHERE last_seen>?',
+          [now() - 90e3])).c),
         conversations: await one1('SELECT COUNT(*) c FROM conversations'),
+        activeConversations: await one1("SELECT COUNT(*) c FROM conversations WHERE status='active'"),
         messages: await one1('SELECT COUNT(*) c FROM messages'),
+        roomMessages: await one1('SELECT COUNT(*) c FROM room_messages'),
+        rooms: await one1('SELECT COUNT(*) c FROM rooms'),
+        friendships: await one1("SELECT COUNT(*) c FROM friendships WHERE status='accepted'"),
         openReports: await one1("SELECT COUNT(*) c FROM reports WHERE status='open'"),
+        banned: Number((await one(
+          'SELECT COUNT(*) c FROM users WHERE banned=1 OR COALESCE(banned_until,0)>?', [now()])).c),
+        dailyRegistrations: Number((await one(
+          'SELECT COUNT(*) c FROM users WHERE created_at>=?', [todayStart.getTime()])).c),
+        registrationsLast7Days: byDay,
         waiting: await one1('SELECT COUNT(*) c FROM queue'),
         maintenance: getSetting('maintenance', '0') === '1',
         storage: isPG ? 'postgres' : 'sqlite-ephemeral-warning' });
@@ -670,25 +1814,61 @@ async function handle(req, res) {
       const { limit, offset } = page();
       const search = String(url.searchParams.get('q') || '').slice(0, 64);
       const rows = await q(
-        `SELECT id,username,email,country,role,banned,created_at,last_seen FROM users
+        `SELECT id,username,email,country,role,banned,banned_until,warnings,xp,language,
+         created_at,last_seen FROM users
          WHERE LOWER(username) LIKE LOWER(?) ORDER BY id DESC LIMIT ? OFFSET ?`,
         ['%' + search + '%', limit, offset]);
+      rows.forEach(r => { r.level = levelFromXp(r.xp);
+        r.online = now() - (r.last_seen || 0) < 90e3; });
       // C8: email only for super_admin
       if (user.role !== 'super_admin') rows.forEach(r => delete r.email);
       return sendJson(res, 200, { users: rows, limit, offset });
     }
-    const userAction = p.match(/^\/api\/admin\/users\/(\d+)\/(ban|unban|role|delete|reset-password)$/);
+    const userAction = p.match(/^\/api\/admin\/users\/(\d+)\/(ban|unban|role|delete|reset-password|warn|temp-ban|permanent-ban)$/);
     if (userAction && method === 'POST') {
       const target = await one('SELECT * FROM users WHERE id=?', [Number(userAction[1])]);
       if (!target) return sendJson(res, 404, { error: 'المستخدم غير موجود' });
       if (target.role === 'super_admin')
         return sendJson(res, 403, { error: 'حساب Super Admin محمي من التعديل والحذف وسحب الصلاحيات' });
       const act = userAction[2];
-      if (act === 'ban' || act === 'unban') {
+      if (act === 'warn') {
+        if (!need('users.warn')) return deny();
+        const b = await readBody(req).catch(() => ({}));
+        const reason = String(b.reason || '').slice(0, 300);
+        await run('UPDATE users SET warnings=COALESCE(warnings,0)+1 WHERE id=?', [target.id]);
+        await run('INSERT INTO warnings(user_id,admin_id,reason,created_at) VALUES(?,?,?,?)',
+          [target.id, user.id, reason, now()]);
+        await notify(target.id, 'warning', 'تحذير من الإدارة',
+          reason || 'يرجى الالتزام بقواعد المجتمع', {});
+        const fresh = await one('SELECT warnings FROM users WHERE id=?', [target.id]);
+        await audit(user.id, 'admin.user.warn', `${target.username} ${reason}`);
+        return sendJson(res, 200, { ok: true, warnings: Number(fresh.warnings || 0) });
+      }
+      if (act === 'temp-ban') {
         if (!need('users.ban')) return deny();
-        await run('UPDATE users SET banned=? WHERE id=?', [act === 'ban' ? 1 : 0, target.id]);
-        if (act === 'ban') { // M4: kill sessions + queue immediately
-          await run('DELETE FROM sessions WHERE user_id=?', [target.id]);
+        const b = await readBody(req).catch(() => ({}));
+        let until = Number(b.until || b.banned_until || 0);
+        if (!until) {
+          const hours = Math.min(24 * 365, Math.max(0.01,
+            Number(b.hours) || (Number(b.days) ? Number(b.days) * 24 : 24)));
+          until = now() + hours * 3600e3;
+        }
+        if (until <= now() || until > now() + 365 * 86400e3)
+          return sendJson(res, 400, { error: 'مدة حظر غير صالحة' });
+        await run('UPDATE users SET banned_until=? WHERE id=?', [until, target.id]);
+        await run('DELETE FROM sessions WHERE user_id=?', [target.id]);
+        await run('DELETE FROM queue WHERE user_id=?', [target.id]);
+        await audit(user.id, 'admin.user.temp_ban',
+          `${target.username} until=${new Date(until).toISOString()} ${String(b.reason || '').slice(0, 120)}`);
+        return sendJson(res, 200, { ok: true, banned_until: until });
+      }
+      if (act === 'ban' || act === 'permanent-ban' || act === 'unban') {
+        if (!need('users.ban')) return deny();
+        if (act === 'unban')
+          await run('UPDATE users SET banned=0,banned_until=0 WHERE id=?', [target.id]);
+        else {
+          await run('UPDATE users SET banned=1 WHERE id=?', [target.id]);
+          await run('DELETE FROM sessions WHERE user_id=?', [target.id]); // M4
           await run('DELETE FROM queue WHERE user_id=?', [target.id]);
         }
         await audit(user.id, `admin.user.${act}`, target.username);
@@ -729,17 +1909,25 @@ async function handle(req, res) {
         [limit, offset]);
       return sendJson(res, 200, { reports: rows, limit, offset });
     }
-    const repAction = p.match(/^\/api\/admin\/reports\/(\d+)\/resolve$/);
+    const repAction = p.match(/^\/api\/admin\/reports\/(\d+)\/(resolve|dismiss|status)$/);
     if (repAction && method === 'POST') {
       if (!need('reports.manage')) return deny();
-      await run("UPDATE reports SET status='resolved' WHERE id=?", [Number(repAction[1])]);
-      await audit(user.id, 'admin.report.resolve', repAction[1]);
-      return sendJson(res, 200, { ok: true });
+      const b = await readBody(req).catch(() => ({}));
+      const status = repAction[2] === 'dismiss' ? 'dismissed'
+        : repAction[2] === 'status' && ['open','resolved','dismissed'].includes(b.status)
+          ? b.status : 'resolved';
+      const actionTaken = String(b.action_taken ?? b.action ?? '').slice(0, 300);
+      await run('UPDATE reports SET status=?,action_taken=? WHERE id=?',
+        [status, actionTaken, Number(repAction[1])]);
+      await audit(user.id, 'admin.report.' + status, repAction[1] + ' ' + actionTaken);
+      return sendJson(res, 200, { ok: true, status });
     }
     if (p === '/api/admin/settings' && method === 'GET') { // M8: prefill
       if (!need('settings.manage')) return deny();
       return sendJson(res, 200, { site_name: getSetting('site_name', 'صدفة'),
         announcement: getSetting('announcement', ''),
+        banned_words: getSetting('banned_words', ''),
+        banned_words_mode: getSetting('banned_words_mode', 'mask'),
         maintenance: getSetting('maintenance', '0') });
     }
     if (p === '/api/admin/settings' && method === 'POST') {
@@ -751,6 +1939,11 @@ async function handle(req, res) {
         await setSetting('announcement', String(b.announcement).slice(0, 300));
       if (b.maintenance !== undefined)
         await setSetting('maintenance', b.maintenance === '1' || b.maintenance === true ? '1' : '0');
+      if (b.banned_words !== undefined)
+        await setSetting('banned_words', String(b.banned_words).slice(0, 4000));
+      if (b.banned_words_mode !== undefined)
+        await setSetting('banned_words_mode',
+          b.banned_words_mode === 'block' ? 'block' : 'mask');
       await audit(user.id, 'admin.settings', Object.keys(b).join(','));
       return sendJson(res, 200, { ok: true });
     }
@@ -795,12 +1988,114 @@ async function handle(req, res) {
         [limit, offset]);
       return sendJson(res, 200, { logs: rows, limit, offset });
     }
+    if (p === '/api/admin/icebreakers' && method === 'GET') {
+      if (!need('questions.manage')) return deny();
+      return sendJson(res, 200, { icebreakers: await q(
+        'SELECT * FROM icebreakers ORDER BY category,id') });
+    }
+    if (p === '/api/admin/icebreakers' && method === 'POST') {
+      if (!need('questions.manage')) return deny();
+      const b = await readBody(req);
+      if (!ICEBREAKER_CATEGORIES.includes(b.category) || !String(b.text_ar || '').trim() ||
+          !String(b.text_en || '').trim())
+        return sendJson(res, 400, { error: 'category وtext_ar وtext_en مطلوبة' });
+      const info = await run(`INSERT INTO icebreakers(category,text_ar,text_en,enabled,created_at)
+        VALUES(?,?,?,?,?)`, [b.category, String(b.text_ar).slice(0, 300),
+        String(b.text_en).slice(0, 300), b.enabled === false ? 0 : 1, now()]);
+      await audit(user.id, 'admin.icebreaker.create', b.category);
+      return sendJson(res, 201, { ok: true, id: info.lastInsertRowid });
+    }
+    const ibAction = p.match(/^\/api\/admin\/icebreakers\/(\d+)\/(toggle|delete|update)$/);
+    if (ibAction && method === 'POST') {
+      if (!need('questions.manage')) return deny();
+      const id = Number(ibAction[1]);
+      if (ibAction[2] === 'toggle')
+        await run('UPDATE icebreakers SET enabled=1-enabled WHERE id=?', [id]);
+      else if (ibAction[2] === 'delete')
+        await run('DELETE FROM icebreakers WHERE id=?', [id]);
+      else {
+        const b = await readBody(req);
+        const cur = await one('SELECT * FROM icebreakers WHERE id=?', [id]);
+        if (!cur) return sendJson(res, 404, { error: 'السؤال غير موجود' });
+        await run('UPDATE icebreakers SET category=?,text_ar=?,text_en=?,enabled=? WHERE id=?',
+          [ICEBREAKER_CATEGORIES.includes(b.category) ? b.category : cur.category,
+           String(b.text_ar ?? cur.text_ar).slice(0, 300),
+           String(b.text_en ?? cur.text_en).slice(0, 300),
+           b.enabled === undefined ? cur.enabled : (b.enabled ? 1 : 0), id]);
+      }
+      await audit(user.id, 'admin.icebreaker.' + ibAction[2], String(id));
+      return sendJson(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/rooms' && method === 'GET') {
+      if (!need('rooms.manage')) return deny();
+      const { limit, offset } = page();
+      const rows = await q(`SELECT r.*, u.username owner_name,
+        (SELECT COUNT(*) FROM room_members m WHERE m.room_id=r.id AND m.banned=0) AS member_count
+        FROM rooms r LEFT JOIN users u ON u.id=r.owner_id
+        ORDER BY r.id DESC LIMIT ? OFFSET ?`, [limit, offset]);
+      return sendJson(res, 200, { rooms: rows.map(r => ({ ...r,
+        is_private: !!r.is_private, member_count: Number(r.member_count || 0) })), limit, offset });
+    }
+    const adminRoomAction = p.match(/^\/api\/admin\/rooms\/(\d+)\/delete$/);
+    if (adminRoomAction && method === 'POST') {
+      if (!need('rooms.manage')) return deny();
+      const id = Number(adminRoomAction[1]);
+      await run('DELETE FROM room_messages WHERE room_id=?', [id]);
+      await run('DELETE FROM room_members WHERE room_id=?', [id]);
+      await run('DELETE FROM room_invites WHERE room_id=?', [id]);
+      await run('DELETE FROM rooms WHERE id=?', [id]);
+      await audit(user.id, 'admin.room.delete', String(id));
+      return sendJson(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/broadcast' && method === 'POST') {
+      if (!need('notifications.send')) return deny();
+      const b = await readBody(req);
+      const title = String(b.title || '').trim().slice(0, 160);
+      const body = String(b.body || '').trim().slice(0, 400);
+      if (!title) return sendJson(res, 400, { error: 'العنوان مطلوب' });
+      const targets = await q('SELECT id FROM users WHERE banned=0');
+      let sent = 0;
+      for (const t of targets) {
+        const before = Number((await one(
+          'SELECT COUNT(*) c FROM notifications WHERE user_id=?', [t.id])).c);
+        await notify(t.id, 'announcement', title, body, {});
+        const after = Number((await one(
+          'SELECT COUNT(*) c FROM notifications WHERE user_id=?', [t.id])).c);
+        if (after > before) sent++;
+      }
+      await audit(user.id, 'admin.broadcast', title + ' sent=' + sent);
+      return sendJson(res, 200, { ok: true, sent });
+    }
+    if (p === '/api/admin/achievements' && method === 'GET') {
+      if (!need('achievements.manage') && !need('stats.view')) return deny();
+      const counts = await q('SELECT code,COUNT(*) c FROM achievements GROUP BY code');
+      const map = Object.fromEntries(counts.map(r => [r.code, Number(r.c)]));
+      return sendJson(res, 200, { achievements: Object.entries(BADGES).map(([code, b]) =>
+        ({ code, ...b, earnedCount: map[code] || 0 })) });
+    }
+    if (p === '/api/admin/achievements/award' && method === 'POST') {
+      if (!need('achievements.manage')) return deny();
+      const b = await readBody(req);
+      const targetId = Number(b.userId ?? b.user_id);
+      if (!BADGES[b.code] || !Number.isInteger(targetId))
+        return sendJson(res, 400, { error: 'userId وcode صالح مطلوبان' });
+      const target = await one('SELECT id FROM users WHERE id=?', [targetId]);
+      if (!target) return sendJson(res, 404, { error: 'المستخدم غير موجود' });
+      await run('INSERT INTO achievements(user_id,code,earned_at) VALUES(?,?,?) ON CONFLICT DO NOTHING',
+        [targetId, b.code, now()]);
+      await notify(targetId, 'achievement', 'إنجاز جديد ' + BADGES[b.code].icon,
+        BADGES[b.code].name_ar, { code: b.code });
+      await audit(user.id, 'admin.achievement.award', `${targetId} ${b.code}`);
+      return sendJson(res, 200, { ok: true });
+    }
     if (p === '/api/admin/backup') { // C5/C8: POST only, encrypted full or safe export
       if (method !== 'POST') return sendJson(res, 405, { error: 'استخدم POST' });
       if (user.role !== 'super_admin')
         return sendJson(res, 403, { error: 'النسخ الاحتياطي للسوبر أدمن فقط' });
       const b = await readBody(req);
-      const tables = ['users','conversations','messages','reports','blocks','settings','ads','audit_logs'];
+      const tables = ['users','conversations','messages','reports','blocks','settings','ads','audit_logs',
+        'friendships','icebreakers','rooms','room_members','room_messages','room_invites',
+        'achievements','xp_events','notifications','warnings','translations'];
       const dump = { format: 'sudfa-backup-v2', exported_at: new Date().toISOString(),
         full: !!b.full, tables: {} };
       for (const t of tables) {
@@ -837,7 +2132,9 @@ async function handle(req, res) {
       if (b.confirm !== 'RESTORE')
         return sendJson(res, 400, { error: 'أرسل confirm=RESTORE للتأكيد (الاستعادة تستبدل البيانات الحالية عدا حسابك)' });
       const meRow = await one('SELECT * FROM users WHERE id=?', [user.id]);
-      for (const t of ['messages','conv_reads','queue','blocks','reports','conversations','ads','audit_logs','settings'])
+      for (const t of ['room_messages','room_invites','room_members','rooms','notifications',
+        'xp_events','achievements','warnings','friendships','icebreakers','translations',
+        'messages','conv_reads','queue','blocks','reports','conversations','ads','audit_logs','settings'])
         await exec(`DELETE FROM ${t}`);
       // keep the restoring admin's own session alive
       const curToken = (req.headers.cookie || '').match(/sudfa_session=([a-f0-9]+)/);
@@ -846,26 +2143,55 @@ async function handle(req, res) {
       await run('DELETE FROM users WHERE id<>?', [user.id]);
       const insertRows = async (table, rows, cols) => {
         for (const r of rows || []) {
-          const vals = cols.map(c => r[c] === undefined ? null : r[c]);
+          const vals = cols.map(c => { const k = c.replace(/"/g, '');
+            return r[k] === undefined ? null : r[k]; });
           await run(`INSERT INTO ${table}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})
             ON CONFLICT DO NOTHING`, vals).catch(() => {});
         }
       };
       await insertRows('users', (dump.tables.users || []).filter(u => u.id !== user.id),
-        ['id','username','email','pass_hash','salt','country','role','banned','created_at','last_seen']);
+        ['id','username','email','pass_hash','salt','country','role','banned','created_at','last_seen',
+         'language','interests','bio','avatar_color','xp','privacy','notif_prefs','warnings',
+         'banned_until','daily_last','weekly_stats','last_partner_id','last_partner_at']);
       await insertRows('conversations', dump.tables.conversations,
-        ['id','user_a','user_b','status','created_at','last_activity']);
+        ['id','user_a','user_b','status','created_at','last_activity','kind','state',
+         'ended_at','end_reason','ended_by']);
       await insertRows('messages', dump.tables.messages,
-        ['id','conv_id','sender_id','body','created_at']);
+        ['id','conv_id','sender_id','body','created_at','client_msg_id','reply_to_id',
+         'delivered_at','read_at','kind']);
       await insertRows('reports', dump.tables.reports,
-        ['id','reporter_id','reported_id','conv_id','reason','status','created_at']);
+        ['id','reporter_id','reported_id','conv_id','reason','status','created_at',
+         'action_taken','room_id']);
+      await insertRows('friendships', dump.tables.friendships,
+        ['id','requester_id','addressee_id','initiator_id','status','created_at','updated_at']);
+      await insertRows('icebreakers', dump.tables.icebreakers,
+        ['id','category','text_ar','text_en','enabled','created_at']);
+      await insertRows('rooms', dump.tables.rooms,
+        ['id','name','topic','country','language','max_members','is_private','owner_id','created_at']);
+      await insertRows('room_members', dump.tables.room_members,
+        ['room_id','user_id','role','joined_at','banned']);
+      await insertRows('room_messages', dump.tables.room_messages,
+        ['id','room_id','sender_id','body','client_msg_id','kind','created_at']);
+      await insertRows('room_invites', dump.tables.room_invites,
+        ['id','room_id','inviter_id','invitee_id','status','created_at']);
+      await insertRows('achievements', dump.tables.achievements, ['user_id','code','earned_at']);
+      await insertRows('xp_events', dump.tables.xp_events,
+        ['id','user_id','kind','ref','points','created_at']);
+      await insertRows('notifications', dump.tables.notifications,
+        ['id','user_id','type','title','body','data','"read"','created_at']);
+      await insertRows('warnings', dump.tables.warnings,
+        ['id','user_id','admin_id','reason','created_at']);
+      await insertRows('translations', dump.tables.translations,
+        ['hash','target','text','created_at']);
       await insertRows('blocks', dump.tables.blocks, ['blocker_id','blocked_id']);
       await insertRows('ads', dump.tables.ads,
         ['id','name','code','placement','enabled','publisher_id','slot_id']);
       await insertRows('audit_logs', dump.tables.audit_logs,
         ['id','actor_id','action','detail','created_at']);
       for (const s of dump.tables.settings || []) await setSetting(s.key, s.value);
-      if (isPG) for (const t of ['users','conversations','messages','reports','ads','audit_logs'])
+      if (isPG) for (const t of ['users','conversations','messages','reports','ads','audit_logs',
+        'friendships','icebreakers','rooms','room_messages','room_invites','xp_events',
+        'notifications','warnings'])
         await exec(`SELECT setval(pg_get_serial_sequence('${t}','id'), COALESCE((SELECT MAX(id) FROM ${t}),1))`);
       await audit(user.id, 'admin.backup.restore', meRow.username);
       return sendJson(res, 200, { ok: true });
