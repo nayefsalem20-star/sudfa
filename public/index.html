@@ -2,280 +2,1556 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>صدفة — مراسلات عشوائية</title>
-<link rel="icon" href="/favicon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="description" content="صدفة Sudfa — محادثات نصية عشوائية وغرف وأصدقاء">
+<title>صدفة Sudfa — مراسلات عشوائية</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.svg">
 <style>
-  *{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
-  body{margin:0;background:#0b1020;color:#eef1ff;min-height:100vh}
-  header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;
-    background:linear-gradient(90deg,#6d28d9,#db2777)}
-  header h1{margin:0;font-size:26px}
-  main{max-width:760px;margin:0 auto;padding:20px}
-  .card{background:#161d36;border:1px solid #2a3357;border-radius:16px;padding:20px;margin-bottom:16px}
-  input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #2a3357;
-    background:#0b1020;color:#eef1ff;font-size:16px}
-  label{font-size:14px;color:#c6cdea}
-  button{background:linear-gradient(90deg,#6d28d9,#db2777);color:#fff;border:0;border-radius:12px;
-    padding:12px 20px;font-size:16px;cursor:pointer}
-  button.ghost{background:#232c4d}
-  button:disabled{opacity:.5}
-  .big{width:100%;padding:20px;font-size:22px;border-radius:16px}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .msgs{height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px}
-  .msg{max-width:78%;padding:10px 14px;border-radius:16px;background:#232c4d;align-self:flex-start;
-    overflow-wrap:anywhere}
-  .msg.me{background:#6d28d9;align-self:flex-end}
-  .muted{color:#9aa6cc;font-size:14px}
-  .err{color:#fda4af;font-size:14px;min-height:20px}
-  .conv{padding:12px;border:1px solid #2a3357;border-radius:12px;margin:8px 0;cursor:pointer}
-  .badge{background:#db2777;border-radius:999px;padding:0 8px;font-size:12px}
-  .tablewrap{overflow-x:auto}
-  table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
-  td,th{padding:8px;border-bottom:1px solid #2a3357;text-align:right}
-  .hidden{display:none!important}
-  #announcement{background:#f59e0b;color:#111;padding:10px;text-align:center;font-weight:bold}
-  dialog{background:#161d36;color:#eef1ff;border:1px solid #2a3357;border-radius:16px;max-width:92vw;width:420px}
-  .adslot{margin:10px 0;text-align:center;min-height:0}
+:root{--bg:#07051a;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.11);
+--border:rgba(255,255,255,.16);--text:#f4f2ff;--muted:#b9b3d9;--purple:#7c3aed;
+--violet:#a855f7;--cyan:#22d3ee;--pink:#ec4899;--danger:#fb7185;--ok:#34d399;
+--radius:20px;--shadow:0 18px 50px rgba(0,0,0,.45)}
+*{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);min-height:100vh;background:var(--bg);overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;inset:-40%;z-index:-2;pointer-events:none;
+background:radial-gradient(38% 30% at 22% 28%,rgba(124,58,237,.55),transparent 65%),
+radial-gradient(34% 28% at 80% 18%,rgba(34,211,238,.38),transparent 65%),
+radial-gradient(40% 34% at 68% 86%,rgba(236,72,153,.32),transparent 65%),
+linear-gradient(135deg,#07051a,#150a38 48%,#041826);
+animation:drift 26s ease-in-out infinite alternate}
+body::after{filter:blur(70px);opacity:.75;animation-duration:38s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translate(-2%,-1%) rotate(0deg) scale(1)}to{transform:translate(2%,2%) rotate(4deg) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+a{color:var(--cyan)}
+header{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:10px;
+padding:12px clamp(14px,4vw,34px);background:rgba(10,6,34,.62);backdrop-filter:blur(18px);
+border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px;font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:.2px}
+.logo .mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:23px;
+background:linear-gradient(135deg,var(--purple),var(--cyan));box-shadow:0 8px 28px rgba(124,58,237,.65)}
+.logo small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.head-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{position:relative;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px}
+.badge{position:absolute;top:-5px;inset-inline-end:-5px;background:linear-gradient(135deg,var(--pink),var(--violet));
+color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 5px;font-size:11px;font-weight:800;
+display:grid;place-items:center;border:2px solid #160b3d}
+#who{color:var(--muted);font-size:14px;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#announcement{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;padding:10px;text-align:center;font-weight:800}
+#offlineBar{background:#7f1d1d;color:#fff;padding:8px;text-align:center;font-weight:700}
+main{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,28px);padding-bottom:110px}
+.card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);
+padding:clamp(16px,3vw,26px);margin-bottom:16px;backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+.card h2,.card h3{margin-top:0}
+.hero{text-align:center;padding:clamp(24px,5vw,44px)}
+.hero h2{font-size:clamp(30px,6vw,52px);margin:0 0 8px;line-height:1.15;
+background:linear-gradient(90deg,#fff,#c4b5fd,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.muted{color:var(--muted)} .small{font-size:13px} .err{color:var(--danger);font-size:14px;min-height:20px}
+input,select,textarea{width:100%;padding:12px 14px;margin:6px 0 12px;border-radius:14px;
+border:1px solid var(--border);background:rgba(5,3,24,.55);color:var(--text);font-size:16px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.22)}
+select option{background:#17103d;color:#fff}
+label{font-size:14px;color:var(--muted);font-weight:600}
+label.check{display:flex;gap:9px;align-items:center;margin:10px 0;color:var(--text)}
+label.check input{width:auto;margin:0;accent-color:var(--violet);transform:scale(1.2)}
+button{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;border:0;border-radius:14px;
+padding:11px 18px;font-size:15px;font-weight:750;cursor:pointer;transition:.18s;box-shadow:0 8px 24px rgba(124,58,237,.35)}
+button:hover{transform:translateY(-1px);filter:brightness(1.1)} button:active{transform:scale(.98)}
+button.ghost{background:var(--glass2);border:1px solid var(--border);box-shadow:none;color:var(--text)}
+button.cyan{background:linear-gradient(135deg,#0891b2,var(--cyan));color:#03202b}
+button.danger{background:linear-gradient(135deg,#e11d48,#fb7185)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.sm{padding:7px 12px;font-size:13px;border-radius:11px}
+.big{width:100%;padding:20px;font-size:clamp(20px,4vw,26px);border-radius:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spread{justify-content:space-between}.grow{flex:1}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}#who{display:none}}
+nav.tabs{position:sticky;top:68px;z-index:35;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;
+scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{white-space:nowrap;background:rgba(16,10,48,.72);border:1px solid var(--border);
+backdrop-filter:blur(14px);box-shadow:none;color:var(--muted)}
+nav.tabs button.active{background:linear-gradient(135deg,var(--purple),#0891b2);color:#fff;border-color:transparent}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{padding:8px 14px;border-radius:999px;background:var(--glass2);border:1px solid var(--border);
+box-shadow:none;color:var(--muted);font-size:14px}
+.chip.on{background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff;border-color:transparent}
+.item{padding:14px;border:1px solid var(--border);border-radius:16px;margin:10px 0;cursor:pointer;
+background:rgba(255,255,255,.045);transition:.15s}
+.item:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
+.item.static{cursor:default}.item.static:hover{transform:none}
+.avatar{width:48px;height:48px;min-width:48px;border-radius:50%;display:grid;place-items:center;
+font-weight:900;font-size:20px;color:#fff;background:linear-gradient(135deg,var(--purple),var(--cyan));
+position:relative}
+.avatar .dot{position:absolute;bottom:1px;inset-inline-end:1px;width:13px;height:13px;border-radius:50%;
+background:var(--ok);border:2px solid #17103d}
+.avatar .dot.off{background:#64748b}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:rgba(34,211,238,.16);
+color:#a5f3fc;font-size:12px;font-weight:700;margin:2px}
+.pill.purple{background:rgba(168,85,247,.2);color:#e9d5ff}
+.empty{text-align:center;padding:34px 14px;color:var(--muted)}
+.empty .e-icon{font-size:44px;display:block;margin-bottom:8px;opacity:.85}
+.skeleton{height:74px;border-radius:16px;margin:10px 0;background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.05) 60%);
+background-size:200% 100%;animation:shimmer 1.3s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+/* waiting radar */
+.radar{position:relative;width:210px;height:210px;margin:22px auto;display:grid;place-items:center}
+.radar::before,.radar::after,.radar .ring{content:"";position:absolute;border-radius:50%;
+border:2px solid rgba(34,211,238,.55);inset:0;animation:pulse 2.4s ease-out infinite}
+.radar::after{animation-delay:.8s}.radar .ring{animation-delay:1.6s}
+.radar .sweep{position:absolute;inset:8px;border-radius:50%;
+background:conic-gradient(from 0deg,rgba(34,211,238,.5),transparent 70deg,transparent);
+animation:spin 2.6s linear infinite}
+.radar .core{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:36px;z-index:2;
+background:linear-gradient(135deg,var(--purple),var(--pink));box-shadow:0 0 44px rgba(168,85,247,.8)}
+@keyframes pulse{0%{transform:scale(.35);opacity:1}100%{transform:scale(1.05);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* chat */
+.chat-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;
+padding-bottom:12px;border-bottom:1px solid var(--border)}
+.msgs{height:min(56vh,560px);min-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;
+padding:14px 4px;scroll-behavior:smooth}
+.msg{max-width:min(80%,620px);padding:10px 14px;border-radius:18px;border-start-start-radius:6px;
+background:rgba(255,255,255,.1);border:1px solid var(--border);align-self:flex-start;overflow-wrap:anywhere;
+line-height:1.55;animation:pop .18s ease}
+.msg.me{background:linear-gradient(135deg,var(--purple),#9333ea);align-self:flex-end;
+border-start-start-radius:18px;border-end-end-radius:6px;border-color:transparent}
+.msg.system{align-self:center;background:rgba(34,211,238,.14);color:#cffafe;font-size:13px;text-align:center}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.msg .meta{display:flex;gap:7px;align-items:center;justify-content:flex-end;font-size:11px;opacity:.8;margin-top:4px}
+.msg .ticks.read{color:var(--cyan);font-weight:900}
+.msg .quote{border-inline-start:3px solid var(--cyan);padding:4px 8px;margin-bottom:6px;
+background:rgba(0,0,0,.22);border-radius:8px;font-size:13px;color:var(--muted)}
+.msg .translation{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.35);color:#cffafe}
+.msg .acts{display:flex;gap:4px;margin-top:5px;opacity:.85}
+.msg .acts button{background:rgba(0,0,0,.2);box-shadow:none;padding:3px 8px;font-size:12px;border-radius:8px}
+.msg .sender{font-size:12px;font-weight:800;color:#a5f3fc;margin-bottom:3px}
+.composer{display:flex;gap:8px;align-items:flex-end;padding-top:12px;border-top:1px solid var(--border)}
+.composer textarea{flex:1;margin:0;resize:none;max-height:120px}
+.toolrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.popover{margin-top:10px;padding:14px;border-radius:16px;background:rgba(10,6,34,.85);
+border:1px solid var(--border);backdrop-filter:blur(16px)}
+.emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px}
+.emoji-grid button{background:transparent;box-shadow:none;font-size:24px;padding:7px}
+.emoji-grid button:hover{background:var(--glass2)}
+.reply-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;
+padding:9px 13px;border-radius:12px;background:rgba(34,211,238,.13);border:1px solid rgba(34,211,238,.4)}
+.ended-note{text-align:center;padding:16px;border-radius:16px;background:rgba(251,113,133,.13);
+border:1px solid rgba(251,113,133,.45);margin-top:12px}
+.typing{display:flex;gap:5px;align-items:center;color:var(--muted);min-height:24px;font-size:14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+/* profile / stats */
+.xpbar{height:14px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}
+.xpbar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));
+transition:width .7s ease}
+.stat{text-align:center;padding:18px 10px}.stat b{font-size:28px;display:block}
+.swatches{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0 14px}
+.swatch{width:40px;height:40px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:none}
+.swatch.on{border-color:#fff;transform:scale(1.12)}
+.ach{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--border);
+border-radius:16px;margin:9px 0;background:rgba(255,255,255,.045)}
+.ach.locked{opacity:.45;filter:grayscale(.7)}
+.ach .a-icon{font-size:32px}
+.rank{font-size:20px;font-weight:900;width:42px;text-align:center}
+/* overlays */
+#loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(7,5,26,.88);
+backdrop-filter:blur(10px)}
+.loader-box{text-align:center}
+.loader-ring{width:84px;height:84px;margin:0 auto 16px;border-radius:50%;
+border:5px solid rgba(255,255,255,.14);border-top-color:var(--cyan);border-inline-end-color:var(--violet);
+animation:spin .9s linear infinite;display:grid;place-items:center;font-size:34px}
+#toasts{position:fixed;bottom:20px;inset-inline-start:50%;transform:translateX(50%);z-index:120;
+display:flex;flex-direction:column;gap:9px;align-items:center;width:min(94vw,460px);pointer-events:none}
+[dir="ltr"] #toasts{transform:translateX(-50%)}
+.toast{pointer-events:auto;width:100%;padding:13px 17px;border-radius:15px;color:#fff;font-weight:650;
+background:rgba(24,14,64,.94);border:1px solid var(--border);box-shadow:var(--shadow);
+backdrop-filter:blur(14px);animation:pop .2s ease}
+.toast.ok{border-color:rgba(52,211,153,.65)}.toast.error{border-color:rgba(251,113,133,.7)}
+.panel{position:fixed;top:72px;inset-inline-end:14px;z-index:60;width:min(94vw,400px);max-height:76vh;
+overflow-y:auto;background:rgba(16,10,48,.96);border:1px solid var(--border);border-radius:20px;
+padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
+.notif{padding:12px;border-radius:14px;border:1px solid var(--border);margin:9px 0;cursor:pointer;
+background:rgba(255,255,255,.05)}
+.notif.unread{border-color:rgba(34,211,238,.6);background:rgba(34,211,238,.1)}
+dialog{background:rgba(20,12,56,.97);color:var(--text);border:1px solid var(--border);border-radius:22px;
+max-width:94vw;width:460px;padding:24px;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(3,2,14,.72);backdrop-filter:blur(5px)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;vertical-align:top}
+.adslot{margin:10px 0;text-align:center}
+.searchbar{display:flex;gap:9px}.searchbar input{flex:1}
+@media(max-width:640px){
+ main{padding-bottom:96px}.msgs{height:52dvh}.msg{max-width:88%}
+ nav.tabs{top:66px}.composer button{padding:11px 13px}
+ .chat-head .row button{padding:8px 10px;font-size:13px}
+}
 </style>
 </head>
 <body>
-<header><h1 id="siteTitle">✨ صدفة</h1><div id="who"></div></header>
+<div id="loader" role="status" aria-label="loading"><div class="loader-box">
+  <div class="loader-ring">✨</div><b>صدفة Sudfa</b><p class="muted" data-i18n="loading">جارٍ التحميل…</p>
+</div></div>
+
+<header>
+  <div class="logo"><span class="mark">✨</span><span><span id="siteTitle">صدفة</span>
+    <small>Sudfa</small></span></div>
+  <div class="head-actions">
+    <span id="who"></span>
+    <button id="installBtn" class="ghost sm hidden" data-i18n="install">📲 تثبيت التطبيق</button>
+    <button id="langBtn" class="ghost icon-btn" aria-label="Language / اللغة" title="Language">🌐</button>
+    <button id="bellBtn" class="ghost icon-btn hidden" aria-label="Notifications">🔔
+      <span id="bellBadge" class="badge hidden">0</span></button>
+  </div>
+</header>
 <div id="announcement" class="hidden" role="status"></div>
+<div id="offlineBar" class="hidden" data-i18n="offline">أنت غير متصل بالإنترنت — ستعمل الميزات عند عودة الاتصال</div>
+
+<div id="notifPanel" class="panel hidden" role="dialog" aria-label="Notifications">
+  <div class="row spread"><h3 style="margin:0" data-i18n="notifications">الإشعارات</h3>
+    <div class="row"><button id="notifReadAll" class="ghost sm" data-i18n="readAll">تعليم الكل كمقروء</button>
+    <button id="notifClose" class="ghost sm">✕</button></div></div>
+  <div id="notifList"></div>
+</div>
+
 <main>
   <div id="ad-top" class="adslot"></div>
-  <p id="fatalErr" class="err hidden"></p>
+  <p id="fatalErr" class="err hidden" role="alert"></p>
 
   <!-- Auth -->
-  <section id="auth" class="card hidden" aria-label="تسجيل الدخول">
+  <section id="auth" class="card hero hidden">
     <h2 id="authTitle">أهلاً بك في صدفة</h2>
-    <p class="muted">مراسلات عشوائية مع ناس حقيقيين، كل شيء مجاناً. تظهر الدولة فقط، بدون مدينة.</p>
-    <label for="username">اسم المستخدم (إنجليزي/أرقام)</label>
-    <input id="username" autocomplete="username" maxlength="24">
-    <label for="password">كلمة المرور (٨ أحرف على الأقل للحساب الجديد)</label>
-    <input id="password" type="password" autocomplete="current-password" maxlength="128">
-    <label for="country">الدولة</label>
-    <select id="country"></select>
-    <div class="row">
-      <button id="loginBtn">دخول</button>
-      <button id="registerBtn" class="ghost">حساب جديد</button>
+    <p class="muted" data-i18n="authSub">محادثات نصية عشوائية مع ناس حقيقيين — تظهر الدولة فقط، بدون مدينة، وكل شيء مجاناً.</p>
+    <div style="max-width:440px;margin:0 auto;text-align:start">
+      <label for="username" data-i18n="username">اسم المستخدم (إنجليزي/أرقام)</label>
+      <input id="username" autocomplete="username" maxlength="24">
+      <label for="password" data-i18n="password">كلمة المرور (٨ أحرف على الأقل للحساب الجديد)</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="128">
+      <label for="country" data-i18n="country">الدولة</label>
+      <select id="country"></select>
+      <div class="row">
+        <button id="loginBtn" class="grow" data-i18n="login">دخول</button>
+        <button id="registerBtn" class="ghost grow" data-i18n="register">حساب جديد</button>
+      </div>
+      <p id="authErr" class="err" role="alert"></p>
     </div>
-    <p id="authErr" class="err" role="alert"></p>
   </section>
 
-  <!-- Home / random -->
-  <section id="home" class="hidden" aria-label="الرئيسية">
-    <div class="card">
-      <button class="big" id="matchBtn">🎲 اتصال عشوائي</button>
-      <p id="matchState" class="muted" role="status"></p>
-      <div class="row">
-        <button id="cancelMatchBtn" class="ghost hidden">إلغاء الانتظار</button>
-        <button id="forceMatchBtn" class="ghost hidden">إنهاء الحالية وصدفة جديدة</button>
-      </div>
-    </div>
-    <div id="ad-home" class="adslot"></div>
-    <div class="card">
-      <h3>محادثاتي المحفوظة</h3>
-      <div id="convList"><p class="muted">لا محادثات بعد</p></div>
-      <p id="convErr" class="err"></p>
-    </div>
-    <div class="card hidden" id="adminEntry">
-      <button id="openAdminBtn">🛡️ لوحة تحكم الأدمن</button>
-    </div>
-    <div class="card">
-      <h3>حسابي</h3>
-      <label for="curPw">كلمة المرور الحالية</label>
-      <input id="curPw" type="password" autocomplete="current-password">
-      <label for="newPw">كلمة مرور جديدة</label>
-      <input id="newPw" type="password" autocomplete="new-password">
-      <div class="row">
-        <button id="changePwBtn" class="ghost">تغيير كلمة المرور</button>
-        <button id="logoutAllBtn" class="ghost">خروج من كل الأجهزة</button>
-        <button id="deleteAccountBtn" class="ghost">حذف حسابي</button>
-      </div>
-      <p id="accountMsg" class="muted"></p>
-    </div>
-    <button id="logoutBtn" class="ghost">تسجيل الخروج</button>
-  </section>
+  <!-- App shell -->
+  <div id="app" class="hidden">
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button data-tab="home" class="active">🏠 <span data-i18n="home">الرئيسية</span></button>
+      <button data-tab="chats">💬 <span data-i18n="chats">المحادثات</span> <span id="chatsBadge" class="pill hidden"></span></button>
+      <button data-tab="friends">👥 <span data-i18n="friends">الأصدقاء</span> <span id="friendsBadge" class="pill hidden"></span></button>
+      <button data-tab="rooms">🚪 <span data-i18n="rooms">الغرف</span></button>
+      <button data-tab="profile">👤 <span data-i18n="profile">ملفي</span></button>
+      <button data-tab="settings">⚙️ <span data-i18n="settings">الإعدادات</span></button>
+      <button data-tab="admin" id="adminTab" class="hidden">🛡️ <span data-i18n="admin">الأدمن</span></button>
+    </nav>
 
-  <!-- Chat -->
-  <section id="chat" class="card hidden" aria-label="المحادثة">
-    <div class="row" style="justify-content:space-between">
-      <h3 id="chatTitle" style="margin:0"></h3>
-      <div class="row">
-        <button id="reportBtn" class="ghost">إبلاغ</button>
-        <button id="blockBtn" class="ghost">حظر</button>
-        <button id="nextBtn">التالي ⏭️</button>
-        <button id="backBtn" class="ghost">رجوع</button>
+    <!-- Home -->
+    <section id="tab-home">
+      <div class="card hero" id="matchCard">
+        <h2 data-i18n="heroTitle">صدفة جديدة بانتظارك ✨</h2>
+        <p class="muted" data-i18n="heroSub">اختر تفضيلاتك ثم ابدأ محادثة نصية عشوائية مع شخص من أي مكان.</p>
+        <div style="max-width:640px;margin:0 auto;text-align:start">
+          <div class="grid2">
+            <div><label for="prefCountry" data-i18n="prefCountry">دولة الطرف الآخر</label>
+              <select id="prefCountry"></select></div>
+            <div><label for="prefLanguage" data-i18n="prefLanguage">اللغة المفضلة</label>
+              <select id="prefLanguage"></select></div>
+          </div>
+          <label data-i18n="interests">الاهتمامات المشتركة</label>
+          <div class="chips" id="prefInterests"></div>
+          <button class="big" id="matchBtn">🎲 <span data-i18n="startMatch">اتصال عشوائي</span></button>
+          <p id="matchState" class="muted" role="status" style="text-align:center"></p>
+          <div class="row" style="justify-content:center">
+            <button id="forceMatchBtn" class="ghost hidden" data-i18n="forceMatch">إنهاء الحالية وصدفة جديدة</button>
+          </div>
+        </div>
       </div>
-    </div>
-    <p id="typingState" class="muted" style="min-height:20px"></p>
-    <div class="msgs" id="msgs" aria-live="polite"></div>
-    <div class="row">
-      <input id="msgInput" placeholder="اكتب رسالتك..." style="flex:1" maxlength="2000"
-             aria-label="نص الرسالة">
-      <button id="sendBtn">إرسال</button>
-    </div>
-    <p id="chatErr" class="err"></p>
-    <div id="ad-chat" class="adslot"></div>
-  </section>
+      <div class="card hero hidden" id="waitingCard">
+        <div class="radar"><span class="ring"></span><span class="sweep"></span><span class="core">🎲</span></div>
+        <h3 data-i18n="waiting">نبحث عن شخص مناسب…</h3>
+        <p class="muted" id="waitingText"></p>
+        <button id="cancelMatchBtn" class="danger" data-i18n="stopWaiting">إيقاف الانتظار</button>
+      </div>
+      <div id="ad-home" class="adslot"></div>
+    </section>
 
-  <!-- Admin -->
-  <section id="admin" class="hidden" aria-label="لوحة التحكم">
-    <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">🛡️ لوحة التحكم</h2>
-        <button id="adminBackBtn" class="ghost">رجوع</button>
+    <!-- Chats -->
+    <section id="tab-chats" class="hidden">
+      <div class="card"><div class="row spread"><h3 data-i18n="myChats">محادثاتي</h3>
+        <button id="refreshChats" class="ghost sm" data-i18n="refresh">تحديث</button></div>
+        <div id="convList"></div><p id="convErr" class="err"></p></div>
+    </section>
+
+    <!-- Friends -->
+    <section id="tab-friends" class="hidden">
+      <div class="card"><h3>📨 <span data-i18n="incoming">طلبات واردة</span></h3><div id="incomingList"></div></div>
+      <div class="card"><h3>👥 <span data-i18n="myFriends">أصدقائي</span></h3><div id="friendsList"></div></div>
+      <div class="card"><h3>📤 <span data-i18n="outgoing">طلبات مرسلة</span></h3><div id="outgoingList"></div></div>
+    </section>
+
+    <!-- Rooms -->
+    <section id="tab-rooms" class="hidden">
+      <div class="card"><div class="row spread"><h3>🚪 <span data-i18n="rooms">الغرف</span></h3>
+        <button id="toggleCreateRoom" class="cyan sm">➕ <span data-i18n="createRoom">إنشاء غرفة</span></button></div>
+        <div class="searchbar"><input id="roomSearch" data-i18n-ph="searchRooms" placeholder="ابحث عن غرفة…">
+          <button id="roomSearchBtn" class="ghost" data-i18n="search">بحث</button></div>
+        <div id="roomsList"></div></div>
+      <div class="card hidden" id="createRoomCard"><h3 data-i18n="createRoom">إنشاء غرفة</h3>
+        <label data-i18n="roomName">اسم الغرفة</label><input id="roomName" maxlength="60">
+        <label data-i18n="roomTopic">الموضوع</label><input id="roomTopic" maxlength="140">
+        <div class="grid2">
+          <div><label data-i18n="country">الدولة</label><select id="roomCountry"></select></div>
+          <div><label data-i18n="language">اللغة</label><select id="roomLanguage"></select></div>
+          <div><label data-i18n="maxMembers">الحد الأقصى للأعضاء</label>
+            <input id="roomMax" type="number" min="2" max="500" value="50"></div>
+          <div><label class="check"><input type="checkbox" id="roomPrivate">
+            <span data-i18n="privateRoom">غرفة خاصة</span></label></div>
+        </div>
+        <button id="createRoomBtn" data-i18n="create">إنشاء</button>
       </div>
-      <div id="stats" class="muted"></div>
-      <p id="adminErr" class="err"></p>
-    </div>
-    <div class="card" id="adminUsersCard"><h3>المستخدمون</h3>
-      <div class="row"><input id="userSearch" placeholder="بحث باسم المستخدم" style="flex:1">
-      <button id="userSearchBtn" class="ghost">بحث</button></div>
-      <div id="adminUsers" class="tablewrap"></div></div>
-    <div class="card" id="adminReportsCard"><h3>البلاغات</h3><div id="adminReports"></div></div>
-    <div class="card hidden" id="adminSettingsCard">
-      <h3>إعدادات الموقع</h3>
-      <label for="setSiteName">اسم الموقع</label><input id="setSiteName" maxlength="60">
-      <label for="setAnnouncement">إعلان/إشعار عام</label><input id="setAnnouncement" maxlength="300">
-      <label><input type="checkbox" id="setMaintenance" style="width:auto"> وضع الصيانة</label>
-      <div class="row"><button id="saveSettingsBtn">حفظ الإعدادات</button></div>
-    </div>
-    <div class="card hidden" id="adminBackupCard">
-      <h3>النسخ الاحتياطي والاستعادة</h3>
-      <p class="muted">النسخة الآمنة بدون تجزئات كلمات المرور. النسخة الكاملة مشفرة بعبارة مرور
-        (١٢ حرفاً+) وتشمل كل شيء — احفظها خارج الخادم.</p>
-      <label for="backupPass">عبارة مرور التشفير (للنسخة الكاملة/الاستعادة)</label>
-      <input id="backupPass" type="password">
-      <div class="row">
-        <button id="backupSafeBtn" class="ghost">⬇️ نسخة آمنة</button>
-        <button id="backupFullBtn" class="ghost">⬇️ نسخة كاملة مشفرة</button>
+    </section>
+
+    <!-- Room chat -->
+    <section id="tab-roomchat" class="hidden">
+      <div class="card">
+        <div class="chat-head"><div><h3 id="roomTitle" style="margin:0"></h3>
+          <span id="roomMeta" class="muted small"></span></div>
+          <div class="row">
+            <button id="roomMembersBtn" class="ghost sm">👥 <span data-i18n="members">الأعضاء</span></button>
+            <button id="roomInviteBtn" class="ghost sm">✉️ <span data-i18n="invite">دعوة</span></button>
+            <button id="roomLeaveBtn" class="danger sm" data-i18n="leave">مغادرة</button>
+            <button id="roomBackBtn" class="ghost sm" data-i18n="back">رجوع</button>
+          </div></div>
+        <div id="roomMembers" class="hidden"></div>
+        <div class="msgs" id="roomMsgs" aria-live="polite"></div>
+        <div class="toolrow">
+          <button id="roomEmojiBtn" class="ghost sm">😊</button>
+          <button id="roomIceBtn" class="ghost sm">🧊 <span data-i18n="icebreaker">كاسر جليد</span></button>
+        </div>
+        <div id="roomEmojiPop" class="popover hidden"></div>
+        <div class="composer">
+          <textarea id="roomInput" rows="1" maxlength="2000" data-i18n-ph="typeMsg" placeholder="اكتب رسالتك…"></textarea>
+          <button id="roomSendBtn" data-i18n="send">إرسال</button>
+        </div>
+        <p id="roomErr" class="err"></p>
       </div>
-      <label for="restoreFile">استعادة من ملف نسخة (تستبدل البيانات عدا حسابك)</label>
-      <input id="restoreFile" type="file" accept=".json,application/json">
-      <button id="restoreBtn" class="ghost">استعادة</button>
-      <p id="backupMsg" class="muted"></p>
-    </div>
-    <div class="card hidden" id="adminAdsCard">
-      <h3>إعلانات AdSense</h3>
-      <p class="muted">أدخل Publisher ID وSlot ID من حساب AdSense المعتمد، أو الصق الكود الرسمي
-        وسيُستخرج منه الرقمان فقط (لا يُنفَّذ أي كود ملصوق).</p>
-      <label for="adName">اسم الوحدة</label><input id="adName" maxlength="80">
-      <label for="adPlacement">المكان</label>
-      <select id="adPlacement"><option value="home">home</option>
-        <option value="chat">chat</option><option value="top">top</option></select>
-      <label for="adPublisher">Publisher ID (ca-pub-...)</label><input id="adPublisher">
-      <label for="adSlot">Slot ID (رقمي)</label><input id="adSlot" inputmode="numeric">
-      <label for="adCode">أو الصق كود AdSense الرسمي</label><textarea id="adCode"></textarea>
-      <button id="addAdBtn">إضافة وحدة</button>
-      <div id="adminAds"></div>
-    </div>
-    <div class="card hidden" id="adminAuditCard"><h3>سجل التدقيق (Audit Logs)</h3>
-      <div id="adminAudit"></div></div>
-  </section>
+    </section>
+
+    <!-- Profile -->
+    <section id="tab-profile" class="hidden">
+      <div class="card">
+        <div class="row"><div class="avatar" id="profileAvatar" style="width:72px;height:72px;font-size:32px">؟</div>
+          <div class="grow"><h3 id="profileName" style="margin:0"></h3>
+            <div id="profileMeta" class="muted"></div>
+            <div class="row" style="gap:6px"><span class="pill purple" id="levelPill"></span>
+              <span class="pill" id="xpPill"></span></div>
+            <div class="xpbar"><div id="xpFill" style="width:0%"></div></div>
+          </div></div>
+        <div class="grid" id="statsGrid" style="margin-top:14px"></div>
+      </div>
+      <div class="card"><h3>✏️ <span data-i18n="editProfile">تعديل الملف</span></h3>
+        <div class="grid2">
+          <div><label data-i18n="usernameShort">اسم المستخدم</label><input id="pfUsername" maxlength="24"></div>
+          <div><label data-i18n="country">الدولة</label><select id="pfCountry"></select></div>
+          <div><label data-i18n="language">اللغة</label><select id="pfLanguage"></select></div>
+          <div><label data-i18n="privacy">الخصوصية</label><select id="pfPrivacy">
+            <option value="public" data-i18n="privacyPublic">عام</option>
+            <option value="friends" data-i18n="privacyFriends">الأصدقاء فقط</option>
+            <option value="private" data-i18n="privacyPrivate">خاص</option></select></div>
+        </div>
+        <label data-i18n="bio">نبذة عني</label><textarea id="pfBio" maxlength="300" rows="3"></textarea>
+        <label data-i18n="interests">الاهتمامات</label><div class="chips" id="pfInterests"></div>
+        <label data-i18n="avatarColor">لون الصورة الرمزية</label><div class="swatches" id="pfColors"></div>
+        <button id="saveProfileBtn" data-i18n="save">حفظ</button>
+        <p id="profileMsg" class="muted"></p>
+      </div>
+      <div class="card"><h3>🏆 <span data-i18n="achievements">الإنجازات</span></h3><div id="achList"></div></div>
+      <div class="card"><h3>🥇 <span data-i18n="leaderboard">لوحة المتصدرين</span></h3><div id="boardList"></div></div>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" class="hidden">
+      <div class="card"><h3>⚙️ <span data-i18n="settings">الإعدادات</span></h3>
+        <label data-i18n="uiLanguage">لغة الواجهة</label>
+        <select id="setUiLang"><option value="ar">العربية</option><option value="en">English</option></select>
+        <label class="check"><input type="checkbox" id="setAutoTranslate">
+          <span data-i18n="autoTranslate">ترجمة الرسائل الواردة تلقائياً</span></label>
+        <h4 data-i18n="notifPrefs">تفضيلات الإشعارات</h4>
+        <label class="check"><input type="checkbox" id="npMessages"><span data-i18n="npMessages">رسائل جديدة</span></label>
+        <label class="check"><input type="checkbox" id="npFriends"><span data-i18n="npFriends">طلبات صداقة</span></label>
+        <label class="check"><input type="checkbox" id="npRooms"><span data-i18n="npRooms">نشاط الغرف</span></label>
+        <label class="check"><input type="checkbox" id="npSystem"><span data-i18n="npSystem">إعلانات النظام</span></label>
+        <label data-i18n="privacy">الخصوصية</label>
+        <select id="setPrivacy">
+          <option value="public" data-i18n="privacyPublic">عام</option>
+          <option value="friends" data-i18n="privacyFriends">الأصدقاء فقط</option>
+          <option value="private" data-i18n="privacyPrivate">خاص</option></select>
+        <div class="row"><button id="saveSettingsPrefsBtn" data-i18n="save">حفظ</button>
+          <button id="installBtn2" class="ghost hidden" data-i18n="install">📲 تثبيت التطبيق</button></div>
+        <p id="settingsMsg" class="muted"></p>
+      </div>
+      <div class="card"><h3 data-i18n="account">حسابي</h3>
+        <label for="curPw" data-i18n="curPw">كلمة المرور الحالية</label>
+        <input id="curPw" type="password" autocomplete="current-password">
+        <label for="newPw" data-i18n="newPw">كلمة مرور جديدة</label>
+        <input id="newPw" type="password" autocomplete="new-password">
+        <div class="row">
+          <button id="changePwBtn" class="ghost" data-i18n="changePw">تغيير كلمة المرور</button>
+          <button id="logoutAllBtn" class="ghost" data-i18n="logoutAll">خروج من كل الأجهزة</button>
+          <button id="deleteAccountBtn" class="danger" data-i18n="deleteAccount">حذف حسابي</button>
+          <button id="logoutBtn" class="ghost" data-i18n="logout">تسجيل الخروج</button>
+        </div>
+        <p id="accountMsg" class="muted"></p>
+      </div>
+    </section>
+
+    <!-- Chat -->
+    <section id="tab-chat" class="hidden">
+      <div class="card">
+        <div class="chat-head">
+          <div class="row" id="chatOtherBox" style="cursor:pointer" title="Profile">
+            <div class="avatar" id="chatAvatar">؟</div>
+            <div><h3 id="chatTitle" style="margin:0"></h3><span id="chatMeta" class="muted small"></span></div>
+          </div>
+          <div class="row">
+            <button id="addFriendBtn" class="cyan sm hidden">➕ <span data-i18n="addFriend">إضافة صديق</span></button>
+            <button id="reportBtn" class="ghost sm" data-i18n="report">إبلاغ</button>
+            <button id="blockBtn" class="ghost sm" data-i18n="block">حظر</button>
+            <button id="endBtn" class="ghost sm" data-i18n="end">إنهاء</button>
+            <button id="nextBtn" class="sm"><span data-i18n="next">التالي</span> ⏭️</button>
+            <button id="backBtn" class="ghost sm" data-i18n="back">رجوع</button>
+          </div>
+        </div>
+        <div class="typing" id="typingState"></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <div id="endedNote" class="ended-note hidden">
+          <p style="margin:0 0 12px" data-i18n="chatEnded">انتهت هذه المحادثة.</p>
+          <button id="searchNewBtn">🎲 <span data-i18n="searchNew">ابحث عن صدفة جديدة</span></button>
+        </div>
+        <div id="replyBar" class="reply-bar hidden"><span id="replyText" class="small"></span>
+          <button id="replyCancel" class="ghost sm">✕</button></div>
+        <div class="toolrow" id="chatTools">
+          <button id="emojiBtn" class="ghost sm">😊 <span data-i18n="emoji">إيموجي</span></button>
+          <button id="iceBtn" class="ghost sm">🧊 <span data-i18n="icebreaker">كاسر جليد</span></button>
+          <button id="translateToggleBtn" class="ghost sm">🌐 <span data-i18n="translate">ترجمة</span></button>
+        </div>
+        <div id="emojiPop" class="popover hidden"></div>
+        <div id="icePop" class="popover hidden">
+          <b data-i18n="iceCategory">اختر نوع السؤال</b>
+          <div class="chips" id="iceCats" style="margin-top:10px"></div>
+        </div>
+        <div class="composer">
+          <textarea id="msgInput" rows="1" maxlength="2000" data-i18n-ph="typeMsg"
+            placeholder="اكتب رسالتك…" aria-label="message"></textarea>
+          <button id="sendBtn" data-i18n="send">إرسال</button>
+        </div>
+        <p id="chatErr" class="err"></p>
+        <div id="ad-chat" class="adslot"></div>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section id="tab-admin" class="hidden">
+      <div class="card"><h2>🛡️ <span data-i18n="adminPanel">لوحة التحكم</span></h2>
+        <div id="stats" class="muted"></div><p id="adminErr" class="err"></p></div>
+      <div class="card" id="adminUsersCard"><h3 data-i18n="users">المستخدمون</h3>
+        <div class="searchbar"><input id="userSearch" data-i18n-ph="searchUser" placeholder="بحث باسم المستخدم">
+        <button id="userSearchBtn" class="ghost" data-i18n="search">بحث</button></div>
+        <div id="adminUsers" class="tablewrap"></div></div>
+      <div class="card" id="adminReportsCard"><h3 data-i18n="reports">البلاغات</h3><div id="adminReports"></div></div>
+      <div class="card hidden" id="adminIceCard"><h3>🧊 <span data-i18n="icebreakers">أسئلة كسر الجليد</span></h3>
+        <div class="grid2"><div><label data-i18n="question">السؤال</label><input id="iceText" maxlength="300"></div>
+        <div><label data-i18n="category">الفئة</label><select id="iceCatAdmin"></select></div></div>
+        <button id="addIceBtn" data-i18n="add">إضافة</button><div id="adminIce"></div></div>
+      <div class="card hidden" id="adminRoomsCard"><h3>🚪 <span data-i18n="rooms">الغرف</span></h3>
+        <div id="adminRooms"></div></div>
+      <div class="card hidden" id="adminBroadcastCard"><h3>📣 <span data-i18n="broadcast">إشعار جماعي</span></h3>
+        <label data-i18n="title">العنوان</label><input id="bcTitle" maxlength="120">
+        <label data-i18n="body">النص</label><textarea id="bcBody" maxlength="500" rows="3"></textarea>
+        <button id="broadcastBtn" data-i18n="sendBroadcast">إرسال للجميع</button></div>
+      <div class="card hidden" id="adminSettingsCard"><h3 data-i18n="siteSettings">إعدادات الموقع</h3>
+        <label data-i18n="siteName">اسم الموقع</label><input id="setSiteName" maxlength="60">
+        <label data-i18n="announcement">إعلان/إشعار عام</label><input id="setAnnouncement" maxlength="300">
+        <label data-i18n="bannedWords">الكلمات المحظورة (كلمة في كل سطر أو مفصولة بفواصل)</label>
+        <textarea id="setBannedWords" rows="4"></textarea>
+        <label class="check"><input type="checkbox" id="setMaintenance">
+          <span data-i18n="maintenance">وضع الصيانة</span></label>
+        <button id="saveSettingsBtn" data-i18n="saveSettings">حفظ الإعدادات</button></div>
+      <div class="card hidden" id="adminBackupCard"><h3 data-i18n="backup">النسخ الاحتياطي والاستعادة</h3>
+        <p class="muted" data-i18n="backupNote">النسخة الآمنة بدون تجزئات كلمات المرور. النسخة الكاملة مشفرة بعبارة مرور (١٢ حرفاً+) وتشمل كل شيء.</p>
+        <label data-i18n="backupPass">عبارة مرور التشفير (للنسخة الكاملة/الاستعادة)</label>
+        <input id="backupPass" type="password">
+        <div class="row">
+          <button id="backupSafeBtn" class="ghost" data-i18n="backupSafe">⬇️ نسخة آمنة</button>
+          <button id="backupFullBtn" class="ghost" data-i18n="backupFull">⬇️ نسخة كاملة مشفرة</button>
+        </div>
+        <label data-i18n="restoreFile">استعادة من ملف نسخة (تستبدل البيانات عدا حسابك)</label>
+        <input id="restoreFile" type="file" accept=".json,application/json">
+        <button id="restoreBtn" class="ghost" data-i18n="restore">استعادة</button>
+        <p id="backupMsg" class="muted"></p></div>
+      <div class="card hidden" id="adminAdsCard"><h3 data-i18n="ads">إعلانات AdSense</h3>
+        <p class="muted" data-i18n="adsNote">أدخل Publisher ID وSlot ID، أو الصق الكود الرسمي وسيُستخرج منه الرقمان فقط.</p>
+        <label data-i18n="adName">اسم الوحدة</label><input id="adName" maxlength="80">
+        <label data-i18n="placement">المكان</label>
+        <select id="adPlacement"><option value="home">home</option>
+          <option value="chat">chat</option><option value="top">top</option></select>
+        <label>Publisher ID (ca-pub-...)</label><input id="adPublisher">
+        <label>Slot ID</label><input id="adSlot" inputmode="numeric">
+        <label data-i18n="adCode">أو الصق كود AdSense الرسمي</label><textarea id="adCode"></textarea>
+        <button id="addAdBtn" data-i18n="addUnit">إضافة وحدة</button>
+        <div id="adminAds"></div></div>
+      <div class="card hidden" id="adminAuditCard"><h3 data-i18n="audit">سجل التدقيق</h3>
+        <div id="adminAudit"></div></div>
+    </section>
+  </div>
 </main>
 
 <dialog id="dlg">
-  <h3 id="dlgTitle"></h3>
-  <p id="dlgText" class="muted"></p>
+  <h3 id="dlgTitle"></h3><div id="dlgText" class="muted"></div>
   <input id="dlgInput" class="hidden">
-  <div class="row">
-    <button id="dlgOk">تأكيد</button>
-    <button id="dlgCancel" class="ghost">إلغاء</button>
+  <div class="row" style="margin-top:16px">
+    <button id="dlgOk">تأكيد</button><button id="dlgCancel" class="ghost">إلغاء</button>
   </div>
 </dialog>
-
+<div id="toasts" aria-live="polite"></div>
 <script>
 'use strict';
+/* Sudfa frontend — single inline script (server hashes this block for CSP).
+   Text-only chat. Every user-controlled string goes through esc(). */
 const FLAGS={'السعودية':'🇸🇦','اليمن':'🇾🇪','مصر':'🇪🇬','الإمارات':'🇦🇪','الكويت':'🇰🇼','قطر':'🇶🇦','الأردن':'🇯🇴','المغرب':'🇲🇦','الجزائر':'🇩🇿','تونس':'🇹🇳','العراق':'🇮🇶','سوريا':'🇸🇾','لبنان':'🇱🇧','فلسطين':'🇵🇸','عُمان':'🇴🇲','البحرين':'🇧🇭','ليبيا':'🇱🇾','السودان':'🇸🇩','أخرى':'🌍'};
-let me=null, cfg=null, currentConv=null, currentOther=null, lastMsgId=0;
-let pollTimer=null, matchTimer=null, pollDelay=2000, chatEnded=false, lastTypingSent=0;
+const LANGS=[['ar','العربية'],['en','English'],['fr','Français'],['es','Español'],['tr','Türkçe'],['ur','اردو'],['de','Deutsch'],['pt','Português']];
+const INTERESTS=['music','sports','movies','tech','travel','food','books','gaming','art','science','business','comedy','football','poetry','history','nature'];
+const ICE_CATS=['general','fun','deep','choice','travel','food'];
+const COLORS=['#7c3aed','#db2777','#0891b2','#059669','#d97706','#dc2626','#2563eb','#9333ea','#0d9488','#ea580c'];
+const EMOJIS='😀 😂 🥰 😍 😎 🤔 😴 😭 😡 🥳 😇 🤗 🙃 😉 😅 🙏 👍 👎 👏 🔥 ❤️ 💔 ✨ 🎉 🎲 ☕ 🍕 ⚽ 🎮 🎵 📚 ✈️ 🌍 🌙 ☀️ 💡 🤝 💬 🧊 🚀'.split(' ');
+
+const I18N={
+ar:{loading:'جارٍ التحميل…',install:'📲 تثبيت التطبيق',offline:'أنت غير متصل بالإنترنت — ستعمل الميزات عند عودة الاتصال',
+notifications:'الإشعارات',readAll:'تعليم الكل كمقروء',authSub:'محادثات نصية عشوائية مع ناس حقيقيين — تظهر الدولة فقط، بدون مدينة، وكل شيء مجاناً.',
+username:'اسم المستخدم (إنجليزي/أرقام)',usernameShort:'اسم المستخدم',password:'كلمة المرور (٨ أحرف على الأقل للحساب الجديد)',
+country:'الدولة',login:'دخول',register:'حساب جديد',home:'الرئيسية',chats:'المحادثات',friends:'الأصدقاء',rooms:'الغرف',
+profile:'ملفي',settings:'الإعدادات',admin:'الأدمن',heroTitle:'صدفة جديدة بانتظارك ✨',
+heroSub:'اختر تفضيلاتك ثم ابدأ محادثة نصية عشوائية مع شخص من أي مكان.',prefCountry:'دولة الطرف الآخر',
+prefLanguage:'اللغة المفضلة',interests:'الاهتمامات المشتركة',startMatch:'اتصال عشوائي',
+forceMatch:'إنهاء الحالية وصدفة جديدة',waiting:'نبحث عن شخص مناسب…',stopWaiting:'إيقاف الانتظار',
+myChats:'محادثاتي',refresh:'تحديث',incoming:'طلبات واردة',myFriends:'أصدقائي',outgoing:'طلبات مرسلة',
+createRoom:'إنشاء غرفة',searchRooms:'ابحث عن غرفة…',search:'بحث',roomName:'اسم الغرفة',roomTopic:'الموضوع',
+language:'اللغة',maxMembers:'الحد الأقصى للأعضاء',privateRoom:'غرفة خاصة',create:'إنشاء',members:'الأعضاء',
+invite:'دعوة',leave:'مغادرة',back:'رجوع',icebreaker:'كاسر جليد',typeMsg:'اكتب رسالتك…',send:'إرسال',
+editProfile:'تعديل الملف',privacy:'الخصوصية',privacyPublic:'عام',privacyFriends:'الأصدقاء فقط',privacyPrivate:'خاص',
+bio:'نبذة عني',avatarColor:'لون الصورة الرمزية',save:'حفظ',achievements:'الإنجازات',leaderboard:'لوحة المتصدرين',
+uiLanguage:'لغة الواجهة',autoTranslate:'ترجمة الرسائل الواردة تلقائياً',notifPrefs:'تفضيلات الإشعارات',
+npMessages:'رسائل جديدة',npFriends:'طلبات صداقة',npRooms:'نشاط الغرف',npSystem:'إعلانات النظام',account:'حسابي',
+curPw:'كلمة المرور الحالية',newPw:'كلمة مرور جديدة',changePw:'تغيير كلمة المرور',logoutAll:'خروج من كل الأجهزة',
+deleteAccount:'حذف حسابي',logout:'تسجيل الخروج',addFriend:'إضافة صديق',report:'إبلاغ',block:'حظر',end:'إنهاء',
+next:'التالي',chatEnded:'انتهت هذه المحادثة.',searchNew:'ابحث عن صدفة جديدة',emoji:'إيموجي',translate:'ترجمة',
+iceCategory:'اختر نوع السؤال',adminPanel:'لوحة التحكم',users:'المستخدمون',searchUser:'بحث باسم المستخدم',
+reports:'البلاغات',icebreakers:'أسئلة كسر الجليد',question:'السؤال',category:'الفئة',add:'إضافة',
+broadcast:'إشعار جماعي',title:'العنوان',body:'النص',sendBroadcast:'إرسال للجميع',siteSettings:'إعدادات الموقع',
+siteName:'اسم الموقع',announcement:'إعلان/إشعار عام',bannedWords:'الكلمات المحظورة (كلمة في كل سطر أو مفصولة بفواصل)',
+maintenance:'وضع الصيانة',saveSettings:'حفظ الإعدادات',backup:'النسخ الاحتياطي والاستعادة',
+backupNote:'النسخة الآمنة بدون تجزئات كلمات المرور. النسخة الكاملة مشفرة بعبارة مرور (١٢ حرفاً+) وتشمل كل شيء.',
+backupPass:'عبارة مرور التشفير (للنسخة الكاملة/الاستعادة)',backupSafe:'⬇️ نسخة آمنة',backupFull:'⬇️ نسخة كاملة مشفرة',
+restoreFile:'استعادة من ملف نسخة (تستبدل البيانات عدا حسابك)',restore:'استعادة',ads:'إعلانات AdSense',
+adsNote:'أدخل Publisher ID وSlot ID، أو الصق الكود الرسمي وسيُستخرج منه الرقمان فقط.',adName:'اسم الوحدة',
+placement:'المكان',adCode:'أو الصق كود AdSense الرسمي',addUnit:'إضافة وحدة',audit:'سجل التدقيق',
+anyCountry:'أي دولة',anyLanguage:'أي لغة',optionalCountry:'الدولة (اختياري)',other:'أخرى',online:'متصل الآن',
+offlineUser:'غير متصل',active:'نشطة',ended:'منتهية',noChats:'لا محادثات بعد — ابدأ صدفة من الرئيسية 🎲',
+noFriends:'لا أصدقاء بعد — أضف صديقاً من محادثة عشوائية',noIncoming:'لا طلبات واردة',noOutgoing:'لا طلبات مرسلة',
+noRooms:'لا غرف بعد — أنشئ أول غرفة 🚪',noNotifs:'لا إشعارات',noAch:'لا إنجازات بعد',noBoard:'لا بيانات بعد',
+accept:'قبول',reject:'رفض',cancel:'إلغاء',remove:'إزالة',chat:'محادثة',join:'انضمام',open:'فتح',
+confirm:'تأكيد',ok:'حسناً',error:'حدث خطأ',unavailable:'هذه الميزة غير متاحة حالياً (الخادم لم يفعّلها بعد)',
+saved:'تم الحفظ ✅',sent:'تم الإرسال ✅',friendReqSent:'أُرسل طلب الصداقة ✅',typing:'الطرف الآخر يكتب',
+reply:'رد',copy:'نسخ',copied:'نُسخ النص ✅',replyingTo:'الرد على',you:'أنت',level:'المستوى',points:'نقطة',
+memberCount:'عضو',owner:'المالك',kick:'طرد',banRoom:'حظر من الغرفة',invitePrompt:'اسم مستخدم أو رقم من تريد دعوته',
+welcome:'أهلاً بك في',banned:'الحساب محظور',connectFail:'تعذر الاتصال بالخادم',retry:'حدّث الصفحة للمحاولة مجدداً',
+maintenanceOn:'🛠️ الموقع في وضع الصيانة حالياً',waitTimeout:'انتهت مهلة الانتظار، حاول مجدداً',
+waitCancelled:'أُلغي الانتظار',searching:'نبحث عن شخص عشوائي…',matched:'تم العثور على شريك محادثة 🎉',
+reportReason:'سبب الإبلاغ',reportSent:'تم إرسال البلاغ للإدارة ✅',blockConfirm:'حظر هذا الشخص وإنهاء المحادثة؟',
+endConfirm:'إنهاء هذه المحادثة؟',deleteConfirm:'حذف حسابي نهائياً',deleteText:'سيُحذف حسابك ومحادثاتك. أدخل كلمة المرور للتأكيد',
+pwChanged:'تم تغيير كلمة المرور وتسجيل خروج كل الأجهزة الأخرى',private:'خاصة',publicRoom:'عامة',
+viewProfile:'الملف الشخصي',noBio:'لا نبذة بعد',joined:'عضو منذ',statsChats:'محادثة',statsMsgs:'رسالة',
+statsFriends:'صديق',statsRooms:'غرفة',statsDays:'يوم نشاط',unlocked:'مفتوح',locked:'مقفل',
+translateFail:'الترجمة غير متاحة حالياً',original:'الأصل',showTranslation:'عرض الترجمة',hideTranslation:'إخفاء الترجمة',
+autoOn:'الترجمة التلقائية مفعّلة',autoOff:'الترجمة التلقائية متوقفة',installReady:'يمكنك تثبيت صدفة كتطبيق 📲',
+roomCreated:'أُنشئت الغرفة ✅',leftRoom:'غادرت الغرفة',joinedRoom:'انضممت إلى الغرفة ✅',
+warn:'تحذير',tempBan:'حظر مؤقت',warnReason:'سبب التحذير',tempBanHours:'مدة الحظر المؤقت بالساعات',
+broadcastSent:'أُرسل الإشعار الجماعي ✅',iceAdded:'أُضيف السؤال ✅',deleted:'تم الحذف',edit:'تعديل',del:'حذف',
+toggle:'تبديل',enabled:'مفعّلة',disabled:'معطلة',close:'إغلاق',role:'الدور',resetPw:'تصفير كلمة المرور',
+ban:'حظر',unban:'فك الحظر',protected:'🔒 محمي',status:'الحالة',actions:'إجراءات',activeUser:'نشط',bannedUser:'محظور',
+reportedBy:'بلّغ عن',noReports:'لا بلاغات',noLogs:'لا سجلات',noAds:'لا وحدات إعلانية',noUsers:'لا مستخدمون',
+partialLoad:'بعض الأقسام لم تُحمَّل',tempPw:'كلمة مرور مؤقتة',changeRole:'تغيير الدور',
+deleteUserConfirm:'حذف المستخدم ومحادثاته نهائياً؟',restoreConfirm:'استعادة النسخة؟',
+restoreText:'ستُستبدل البيانات الحالية عدا حسابك',pickFile:'اختر ملف النسخة أولاً',badJson:'الملف ليس JSON صالحاً',
+restored:'تمت الاستعادة ✅',backupDone:'تم تنزيل النسخة الاحتياطية ✅',backupFail:'فشل النسخ',
+statsLine:'المستخدمون',convsWord:'المحادثات',msgsWord:'الرسائل',openReports:'بلاغات مفتوحة',waitingWord:'منتظرون',
+storageWord:'التخزين',maintWord:'الصيانة',on:'مفعّلة',off:'متوقفة',removeFriendConfirm:'إزالة هذا الصديق؟',
+leaveConfirm:'مغادرة هذه الغرفة؟',deleteRoomConfirm:'حذف هذه الغرفة نهائياً؟',kickConfirm:'طرد هذا العضو؟',
+banRoomConfirm:'حظر هذا العضو من الغرفة؟',deletedUser:'مستخدم محذوف',system:'النظام',
+interest_music:'موسيقى',interest_sports:'رياضة',interest_movies:'أفلام',interest_tech:'تقنية',interest_travel:'سفر',
+interest_food:'طعام',interest_books:'كتب',interest_gaming:'ألعاب',interest_art:'فن',interest_science:'علوم',
+interest_business:'أعمال',interest_comedy:'كوميديا',interest_football:'كرة قدم',interest_poetry:'شعر',
+interest_history:'تاريخ',interest_nature:'طبيعة',
+ice_general:'عام 💬',ice_fun:'مرح 😄',ice_deep:'عميق 🌌',ice_choice:'لو خيروك 🤔',ice_travel:'سفر ✈️',ice_food:'طعام 🍕'},
+en:{loading:'Loading…',install:'📲 Install app',offline:'You are offline — features resume when you reconnect',
+notifications:'Notifications',readAll:'Mark all read',authSub:'Random text chats with real people — country only, no city, all free.',
+username:'Username (letters/numbers)',usernameShort:'Username',password:'Password (8+ chars for new accounts)',
+country:'Country',login:'Log in',register:'Create account',home:'Home',chats:'Chats',friends:'Friends',rooms:'Rooms',
+profile:'Profile',settings:'Settings',admin:'Admin',heroTitle:'A new coincidence awaits ✨',
+heroSub:'Pick your preferences, then start a random text chat with someone anywhere.',prefCountry:"Partner's country",
+prefLanguage:'Preferred language',interests:'Shared interests',startMatch:'Random match',
+forceMatch:'End current & new match',waiting:'Finding the right person…',stopWaiting:'Stop waiting',
+myChats:'My chats',refresh:'Refresh',incoming:'Incoming requests',myFriends:'My friends',outgoing:'Sent requests',
+createRoom:'Create room',searchRooms:'Search rooms…',search:'Search',roomName:'Room name',roomTopic:'Topic',
+language:'Language',maxMembers:'Max members',privateRoom:'Private room',create:'Create',members:'Members',
+invite:'Invite',leave:'Leave',back:'Back',icebreaker:'Icebreaker',typeMsg:'Type your message…',send:'Send',
+editProfile:'Edit profile',privacy:'Privacy',privacyPublic:'Public',privacyFriends:'Friends only',privacyPrivate:'Private',
+bio:'Bio',avatarColor:'Avatar color',save:'Save',achievements:'Achievements',leaderboard:'Leaderboard',
+uiLanguage:'Interface language',autoTranslate:'Auto-translate incoming messages',notifPrefs:'Notification preferences',
+npMessages:'New messages',npFriends:'Friend requests',npRooms:'Room activity',npSystem:'System announcements',account:'My account',
+curPw:'Current password',newPw:'New password',changePw:'Change password',logoutAll:'Log out everywhere',
+deleteAccount:'Delete my account',logout:'Log out',addFriend:'Add friend',report:'Report',block:'Block',end:'End',
+next:'Next',chatEnded:'This conversation has ended.',searchNew:'Find a new match',emoji:'Emoji',translate:'Translate',
+iceCategory:'Pick a question type',adminPanel:'Admin panel',users:'Users',searchUser:'Search by username',
+reports:'Reports',icebreakers:'Icebreaker questions',question:'Question',category:'Category',add:'Add',
+broadcast:'Broadcast notification',title:'Title',body:'Body',sendBroadcast:'Send to everyone',siteSettings:'Site settings',
+siteName:'Site name',announcement:'Announcement',bannedWords:'Banned words (one per line or comma-separated)',
+maintenance:'Maintenance mode',saveSettings:'Save settings',backup:'Backup & restore',
+backupNote:'Safe backup excludes password hashes. Full backup is passphrase-encrypted (12+ chars) and includes everything.',
+backupPass:'Encryption passphrase (full backup / restore)',backupSafe:'⬇️ Safe backup',backupFull:'⬇️ Encrypted full backup',
+restoreFile:'Restore from backup file (replaces data except your account)',restore:'Restore',ads:'AdSense ads',
+adsNote:'Enter Publisher ID and Slot ID, or paste the official code and only the two IDs are extracted.',adName:'Unit name',
+placement:'Placement',adCode:'Or paste official AdSense code',addUnit:'Add unit',audit:'Audit log',
+anyCountry:'Any country',anyLanguage:'Any language',optionalCountry:'Country (optional)',other:'Other',online:'Online now',
+offlineUser:'Offline',active:'Active',ended:'Ended',noChats:'No chats yet — start a match from Home 🎲',
+noFriends:'No friends yet — add one from a random chat',noIncoming:'No incoming requests',noOutgoing:'No sent requests',
+noRooms:'No rooms yet — create the first one 🚪',noNotifs:'No notifications',noAch:'No achievements yet',noBoard:'No data yet',
+accept:'Accept',reject:'Reject',cancel:'Cancel',remove:'Remove',chat:'Chat',join:'Join',open:'Open',
+confirm:'Confirm',ok:'OK',error:'Something went wrong',unavailable:'This feature is not available yet (server has not enabled it)',
+saved:'Saved ✅',sent:'Sent ✅',friendReqSent:'Friend request sent ✅',typing:'Partner is typing',
+reply:'Reply',copy:'Copy',copied:'Copied ✅',replyingTo:'Replying to',you:'You',level:'Level',points:'XP',
+memberCount:'members',owner:'Owner',kick:'Kick',banRoom:'Ban from room',invitePrompt:'Username or ID to invite',
+welcome:'Welcome to',banned:'Account banned',connectFail:'Could not reach the server',retry:'Refresh the page to retry',
+maintenanceOn:'🛠️ The site is in maintenance mode',waitTimeout:'Waiting timed out, try again',
+waitCancelled:'Waiting cancelled',searching:'Searching for a random person…',matched:'Chat partner found 🎉',
+reportReason:'Report reason',reportSent:'Report sent to admins ✅',blockConfirm:'Block this person and end the chat?',
+endConfirm:'End this conversation?',deleteConfirm:'Delete my account permanently',deleteText:'Your account and chats will be deleted. Enter your password to confirm',
+pwChanged:'Password changed; other devices logged out',private:'Private',publicRoom:'Public',
+viewProfile:'Profile',noBio:'No bio yet',joined:'Member since',statsChats:'chats',statsMsgs:'messages',
+statsFriends:'friends',statsRooms:'rooms',statsDays:'active days',unlocked:'Unlocked',locked:'Locked',
+translateFail:'Translation unavailable right now',original:'Original',showTranslation:'Show translation',hideTranslation:'Hide translation',
+autoOn:'Auto-translate on',autoOff:'Auto-translate off',installReady:'You can install Sudfa as an app 📲',
+roomCreated:'Room created ✅',leftRoom:'You left the room',joinedRoom:'Joined the room ✅',
+warn:'Warn',tempBan:'Temp ban',warnReason:'Warning reason',tempBanHours:'Temp-ban duration in hours',
+broadcastSent:'Broadcast sent ✅',iceAdded:'Question added ✅',deleted:'Deleted',edit:'Edit',del:'Delete',
+toggle:'Toggle',enabled:'Enabled',disabled:'Disabled',close:'Close',role:'Role',resetPw:'Reset password',
+ban:'Ban',unban:'Unban',protected:'🔒 Protected',status:'Status',actions:'Actions',activeUser:'Active',bannedUser:'Banned',
+reportedBy:'reported',noReports:'No reports',noLogs:'No logs',noAds:'No ad units',noUsers:'No users',
+partialLoad:'Some sections failed to load',tempPw:'Temporary password',changeRole:'Change role',
+deleteUserConfirm:'Delete this user and their chats permanently?',restoreConfirm:'Restore backup?',
+restoreText:'Current data will be replaced except your account',pickFile:'Pick a backup file first',badJson:'File is not valid JSON',
+restored:'Restored ✅',backupDone:'Backup downloaded ✅',backupFail:'Backup failed',
+statsLine:'Users',convsWord:'Conversations',msgsWord:'Messages',openReports:'Open reports',waitingWord:'Waiting',
+storageWord:'Storage',maintWord:'Maintenance',on:'On',off:'Off',removeFriendConfirm:'Remove this friend?',
+leaveConfirm:'Leave this room?',deleteRoomConfirm:'Delete this room permanently?',kickConfirm:'Kick this member?',
+banRoomConfirm:'Ban this member from the room?',deletedUser:'Deleted user',system:'System',
+interest_music:'Music',interest_sports:'Sports',interest_movies:'Movies',interest_tech:'Tech',interest_travel:'Travel',
+interest_food:'Food',interest_books:'Books',interest_gaming:'Gaming',interest_art:'Art',interest_science:'Science',
+interest_business:'Business',interest_comedy:'Comedy',interest_football:'Football',interest_poetry:'Poetry',
+interest_history:'History',interest_nature:'Nature',
+ice_general:'General 💬',ice_fun:'Fun 😄',ice_deep:'Deep 🌌',ice_choice:'Would you rather 🤔',ice_travel:'Travel ✈️',ice_food:'Food 🍕'}};
+
+let lang=localStorage.getItem('sudfa_lang')==='en'?'en':'ar';
+const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
+let me=null,cfg=null,profile=null,currentTab='home';
+let currentConv=null,currentOther=null,convKind='random',chatEnded=false,replyTo=null;
+let msgCache=new Map(),translations=new Map(),shownTrans=new Set();
+let pollTimer=null,matchTimer=null,notifTimer=null,pollDelay=2000,lastTypingSent=0,waiting=false;
+let currentRoom=null,roomPollTimer=null,roomLastId=0,roomMsgIds=new Set();
+let prefInterests=new Set(JSON.parse(localStorage.getItem('sudfa_pref_interests')||'[]'));
+let profileInterests=new Set(),selectedColor=COLORS[0],deferredInstall=null;
+let autoTranslate=localStorage.getItem('sudfa_auto_translate')==='1';
 const $=id=>document.getElementById(id);
-// C2: escape EVERY user-controlled string before innerHTML
+/* Escape EVERY user-controlled string before innerHTML. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const flag=c=>FLAGS[c]||'🌍';
+const langName=code=>{const f=LANGS.find(l=>l[0]===code);return f?f[1]:(code||'');};
+const initial=name=>esc(String(name||'?').trim().charAt(0).toUpperCase()||'?');
+const fmtTime=ts=>{if(!ts)return'';const d=new Date(typeof ts==='number'&&ts<1e12?ts*1000:ts);
+  return isNaN(d)?'':d.toLocaleTimeString(lang==='ar'?'ar':'en',{hour:'2-digit',minute:'2-digit'});};
+const fmtDate=ts=>{if(!ts)return'';const d=new Date(typeof ts==='number'&&ts<1e12?ts*1000:ts);
+  return isNaN(d)?'':d.toLocaleDateString(lang==='ar'?'ar':'en');};
+const clientMsgId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+
 async function api(path,opts={}){
-  const r=await fetch(path,{headers:{'Content-Type':'application/json','X-Sudfa-Request':'1'},...opts});
+  const method=(opts.method||'GET').toUpperCase();
+  const headers={'Content-Type':'application/json',...(opts.headers||{})};
+  if(method!=='GET')headers['X-Sudfa-Request']='1'; /* CSRF header on every mutation */
+  const r=await fetch(path,{...opts,method,headers});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(d.error||('خطأ '+r.status));
+  if(!r.ok){const e=new Error(d.error||(t('error')+' '+r.status));e.status=r.status;throw e;}
   return d;
 }
 const post=(path,body)=>api(path,{method:'POST',body:JSON.stringify(body||{})});
-function show(id){['auth','home','chat','admin'].forEach(s=>$(s).classList.toggle('hidden',s!==id));}
-function dialog({title,text='',input=false,placeholder=''}){
+const put=(path,body)=>api(path,{method:'PUT',body:JSON.stringify(body||{})});
+/* Graceful degradation: new endpoints may 404 until backend ships. */
+async function soft(fn,fallback){try{return await fn();}
+  catch(e){toast(e.status===404?t('unavailable'):e.message,'error');return fallback;}}
+function toast(msg,kind=''){
+  const box=$('toasts'),el=document.createElement('div');
+  el.className='toast '+kind;el.textContent=msg;box.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300);},3600);
+}
+function dialog({title,text='',input=false,placeholder='',html=false}){
   return new Promise(resolve=>{
-    $('dlgTitle').textContent=title; $('dlgText').textContent=text;
-    const inp=$('dlgInput'); inp.classList.toggle('hidden',!input);
-    inp.value=''; inp.placeholder=placeholder;
-    const dlg=$('dlg'); dlg.showModal();
+    $('dlgTitle').textContent=title;
+    if(html)$('dlgText').innerHTML=text;else $('dlgText').textContent=text;
+    const inp=$('dlgInput');inp.classList.toggle('hidden',!input);
+    inp.value='';inp.placeholder=placeholder;inp.type=input&&/password|مرور/.test(title)?'password':'text';
+    $('dlgOk').textContent=t('confirm');$('dlgCancel').textContent=t('cancel');
+    const dlg=$('dlg');if(!dlg.open)dlg.showModal();
+    if(input)setTimeout(()=>inp.focus(),50);
     $('dlgOk').onclick=()=>{dlg.close();resolve(input?inp.value:true);};
     $('dlgCancel').onclick=()=>{dlg.close();resolve(null);};
+    dlg.oncancel=()=>resolve(null);
   });
 }
-// M6: render structured AdSense units only
+const emptyState=(icon,text)=>`<div class="empty"><span class="e-icon">${icon}</span>${esc(text)}</div>`;
+const skeletons=n=>Array.from({length:n||3},()=>'<div class="skeleton"></div>').join('');
+function avatarHTML(user,size){
+  const color=user&&user.avatar_color&&/^#[0-9a-fA-F]{3,8}$/.test(user.avatar_color)?user.avatar_color:'';
+  const style=(color?`background:${esc(color)};`:'')+(size?`width:${size}px;height:${size}px;min-width:${size}px;font-size:${Math.round(size*.42)}px`:'');
+  return `<div class="avatar" style="${style}">${initial(user&&user.username)}`+
+    `<span class="dot${user&&user.online?'':' off'}"></span></div>`;
+}
+function userLine(u){
+  if(!u)return'';
+  const bits=[`${flag(u.country)} ${esc(u.country||t('other'))}`];
+  if(u.language)bits.push(esc(langName(u.language)));
+  bits.push(u.online?'🟢 '+t('online'):'⚪ '+t('offlineUser'));
+  return bits.join(' · ');
+}
+function interestPills(list){
+  return (Array.isArray(list)?list:[]).map(i=>`<span class="pill">${esc(t('interest_'+i)!=='interest_'+i?t('interest_'+i):i)}</span>`).join('');
+}
+/* Normalize friend/room/member entries of unknown exact shape. */
+function normUser(entry){
+  if(!entry)return null;
+  const u=entry.user||entry.friend||entry.other||entry.member||entry;
+  return {...u,id:u.id??entry.user_id??entry.friend_id??entry.id,
+    username:u.username||entry.username||t('deletedUser'),
+    _entryId:entry.id,_status:entry.status};
+}
+const asArray=(d,...keys)=>{
+  if(Array.isArray(d))return d;
+  for(const k of keys)if(d&&Array.isArray(d[k]))return d[k];
+  return [];
+};
+
+/* ---------------- i18n / static selects ---------------- */
+function fillCountrySelect(el,anyLabel,keep){
+  const val=keep?el.value:'';
+  el.innerHTML=`<option value="">${esc(anyLabel)}</option>`+
+    (cfg?cfg.countries:[]).map(c=>`<option value="${esc(c)}">${esc(flag(c))} ${esc(c)}</option>`).join('');
+  if(val)el.value=val;
+}
+function fillLanguageSelect(el,anyLabel,keep){
+  const val=keep?el.value:'';
+  el.innerHTML=(anyLabel?`<option value="">${esc(anyLabel)}</option>`:'')+
+    LANGS.map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join('');
+  if(val)el.value=val;
+}
+function renderChips(el,selected,onToggle){
+  el.innerHTML=INTERESTS.map(i=>
+    `<button type="button" class="chip${selected.has(i)?' on':''}" data-interest="${i}">${esc(t('interest_'+i))}</button>`).join('');
+  el.querySelectorAll('[data-interest]').forEach(b=>b.onclick=()=>{
+    const i=b.dataset.interest;
+    selected.has(i)?selected.delete(i):selected.add(i);
+    b.classList.toggle('on');if(onToggle)onToggle();
+  });
+}
+function renderIceCats(){
+  $('iceCats').innerHTML=ICE_CATS.map(c=>
+    `<button type="button" class="chip" data-ice="${c}">${esc(t('ice_'+c))}</button>`).join('');
+  $('iceCats').querySelectorAll('[data-ice]').forEach(b=>b.onclick=()=>sendIcebreaker(b.dataset.ice));
+  $('iceCatAdmin').innerHTML=ICE_CATS.map(c=>`<option value="${c}">${esc(t('ice_'+c))}</option>`).join('');
+}
+function applyLang(newLang,rerender=true){
+  lang=newLang==='en'?'en':'ar';
+  localStorage.setItem('sudfa_lang',lang);
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=t(el.dataset.i18nPh);});
+  $('langBtn').textContent=lang==='ar'?'EN':'ع';
+  $('setUiLang').value=lang;
+  if(cfg){
+    fillCountrySelect($('country'),t('optionalCountry'),true);
+    fillCountrySelect($('prefCountry'),t('anyCountry'),true);
+    fillCountrySelect($('roomCountry'),t('anyCountry'),true);
+    fillCountrySelect($('pfCountry'),t('optionalCountry'),true);
+    fillLanguageSelect($('prefLanguage'),t('anyLanguage'),true);
+    fillLanguageSelect($('roomLanguage'),t('anyLanguage'),true);
+    fillLanguageSelect($('pfLanguage'),null,true);
+    document.title=(cfg.siteName||'صدفة')+' Sudfa';
+    $('siteTitle').textContent=cfg.siteName||'صدفة';
+    $('authTitle').textContent=t('welcome')+' '+(cfg.siteName||'صدفة')+' ✨';
+  }
+  renderChips($('prefInterests'),prefInterests,()=>
+    localStorage.setItem('sudfa_pref_interests',JSON.stringify([...prefInterests])));
+  renderChips($('pfInterests'),profileInterests);
+  renderIceCats();
+  updateTranslateBtn();
+  if(rerender&&me){renderWho();loadConvs(true);loadFriends(true);loadRooms(true);renderProfile();loadNotifications(true);}
+}
+/* Structured AdSense units only (existing pattern; no pasted code runs). */
 function renderAds(ads){
   for(const place of ['top','home','chat']){
-    const box=$('ad-'+place); box.innerHTML='';
+    const box=$('ad-'+place);box.innerHTML='';
     for(const ad of (ads||[]).filter(a=>a.placement===place)){
       const ins=document.createElement('ins');
-      ins.className='adsbygoogle'; ins.style.display='block';
-      ins.dataset.adClient=ad.publisher_id; ins.dataset.adSlot=ad.slot_id;
-      ins.dataset.adFormat='auto'; ins.dataset.fullWidthResponsive='true';
+      ins.className='adsbygoogle';ins.style.display='block';
+      ins.dataset.adClient=ad.publisher_id;ins.dataset.adSlot=ad.slot_id;
+      ins.dataset.adFormat='auto';ins.dataset.fullWidthResponsive='true';
       box.appendChild(ins);
     }
   }
   const units=(ads||[]).filter(a=>a.publisher_id);
-  if(units.length && !document.getElementById('adsenseScript')){
-    const s=document.createElement('script'); s.id='adsenseScript'; s.async=true;
+  if(units.length&&!document.getElementById('adsenseScript')){
+    const s=document.createElement('script');s.id='adsenseScript';s.async=true;
     s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+
       encodeURIComponent(units[0].publisher_id);
-    s.crossOrigin='anonymous'; document.head.appendChild(s);
+    s.crossOrigin='anonymous';document.head.appendChild(s);
   }
-  if(units.length){ try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){} }
+  if(units.length){try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}}
 }
 async function init(){
+  applyLang(lang,false);
   try{
     cfg=await api('/api/config');
-    // M8: site name actually applied
-    document.title=cfg.siteName+' — مراسلات عشوائية';
-    $('siteTitle').textContent='✨ '+cfg.siteName;
-    $('authTitle').textContent='أهلاً بك في '+cfg.siteName;
-    $('country').innerHTML='<option value="">الدولة (اختياري)</option>'+
-      cfg.countries.map(c=>`<option value="${esc(c)}">${esc(FLAGS[c]||'')} ${esc(c)}</option>`).join('');
+    applyLang(lang,false);
+    const prefC=localStorage.getItem('sudfa_pref_country')||'';
+    const prefL=localStorage.getItem('sudfa_pref_language')||'';
+    if(prefC)$('prefCountry').value=prefC;
+    if(prefL)$('prefLanguage').value=prefL;
     if(cfg.announcement){$('announcement').textContent=cfg.announcement;
       $('announcement').classList.remove('hidden');}
-    if(cfg.maintenance){$('announcement').textContent='🛠️ الموقع في وضع الصيانة حالياً';
+    if(cfg.maintenance){$('announcement').textContent=t('maintenanceOn');
       $('announcement').classList.remove('hidden');}
     renderAds(cfg.ads);
-    const {user}=await api('/api/me'); me=user;
-    if(me && me.banned){show('auth');$('authErr').textContent='الحساب محظور';return;}
-    if(me) enterApp(); else show('auth');
-  }catch(e){ // M9: never a blank page
-    show('auth');
+    const {user}=await api('/api/me');me=user;
+    if(me&&me.banned){showAuth();$('authErr').textContent=t('banned');}
+    else if(me)await enterApp();
+    else showAuth();
+  }catch(e){ /* never a blank page */
+    showAuth();
     $('fatalErr').classList.remove('hidden');
-    $('fatalErr').textContent='تعذر الاتصال بالخادم: '+e.message+' — حدّث الصفحة للمحاولة مجدداً';
-  }
+    $('fatalErr').textContent=t('connectFail')+': '+e.message+' — '+t('retry');
+  }finally{$('loader').classList.add('hidden');}
 }
-function hasPerm(p){return me && (me.permissions||[]).includes(p);}
-function enterApp(){
-  $('who').textContent=me.username+(me.country?` ${FLAGS[me.country]||''} ${me.country}`:'');
-  $('adminEntry').classList.toggle('hidden',!(me.permissions||[]).length);
-  show('home'); loadConvs();
+function showAuth(){$('auth').classList.remove('hidden');$('app').classList.add('hidden');
+  $('bellBtn').classList.add('hidden');}
+function hasPerm(p){return !!(me&&(me.permissions||[]).includes(p));}
+function renderWho(){
+  $('who').textContent=me?me.username+(me.country?` ${flag(me.country)} ${me.country}`:''):'';
+}
+async function enterApp(){
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+  $('bellBtn').classList.remove('hidden');
+  $('adminTab').classList.toggle('hidden',!(me.permissions||[]).length);
+  renderWho();switchTab('home');
+  await loadProfile(true);
+  loadConvs();loadFriends(true);loadRooms(true);loadNotifications(true);
+  clearInterval(notifTimer);
+  notifTimer=setInterval(()=>{if(!document.hidden)loadNotifications(true);},30000);
 }
 async function authAction(kind){
   $('authErr').textContent='';
+  const btn=kind==='login'?$('loginBtn'):$('registerBtn');btn.disabled=true;
   try{
     const d=await post('/api/'+kind,{username:$('username').value.trim(),
       password:$('password').value,country:$('country').value});
-    me=d.user; enterApp();
+    me=d.user;toast(t('welcome')+' '+(cfg&&cfg.siteName||'صدفة')+' 🎉','ok');
+    await enterApp();
   }catch(e){$('authErr').textContent=e.message;}
+  finally{btn.disabled=false;}
 }
 $('loginBtn').onclick=()=>authAction('login');
 $('registerBtn').onclick=()=>authAction('register');
-$('logoutBtn').onclick=async()=>{try{await post('/api/logout');}catch(e){} location.reload();};
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')authAction('login');});
+$('logoutBtn').onclick=async()=>{try{await post('/api/logout');}catch(e){}location.reload();};
+$('langBtn').onclick=()=>applyLang(lang==='ar'?'en':'ar');
+$('setUiLang').onchange=e=>applyLang(e.target.value);
+
+/* ---------------- tabs ---------------- */
+const TABS=['home','chats','friends','rooms','roomchat','profile','settings','chat','admin'];
+function switchTab(name){
+  currentTab=name;
+  TABS.forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==name));
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>
+    b.classList.toggle('active',b.dataset.tab===name||
+      (name==='chat'&&b.dataset.tab==='chats')||(name==='roomchat'&&b.dataset.tab==='rooms')));
+  if(name!=='chat'){clearTimeout(pollTimer);}
+  if(name!=='roomchat'){clearTimeout(roomPollTimer);}
+  if(name==='chats')loadConvs();
+  if(name==='friends')loadFriends();
+  if(name==='rooms')loadRooms();
+  if(name==='profile'){loadProfile();loadAchievements();loadLeaderboard();}
+  if(name==='admin')openAdmin();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+/* ---------------- match / waiting radar ---------------- */
+function setWaiting(on,text){
+  waiting=on;
+  $('waitingCard').classList.toggle('hidden',!on);
+  $('matchCard').classList.toggle('hidden',on);
+  if(text)$('waitingText').textContent=text;
+  $('matchBtn').disabled=on;
+}
+async function startMatch(forceNew=false){
+  const country=$('prefCountry').value,language=$('prefLanguage').value;
+  localStorage.setItem('sudfa_pref_country',country);
+  localStorage.setItem('sudfa_pref_language',language);
+  setWaiting(true,t('searching'));
+  $('matchState').textContent='';
+  try{
+    const d=await post('/api/match',{country,language,
+      interests:[...prefInterests],forceNew:!!forceNew});
+    if(d.matched&&d.conversation){setWaiting(false);toast(t('matched'),'ok');
+      return openConv(d.conversation);}
+    clearInterval(matchTimer);
+    matchTimer=setInterval(async()=>{
+      if(document.hidden||!waiting)return;
+      try{
+        const s=await api('/api/match/status');
+        if(s.matched&&s.conversation){clearInterval(matchTimer);setWaiting(false);
+          toast(t('matched'),'ok');openConv(s.conversation);}
+        else if(!s.waiting){clearInterval(matchTimer);setWaiting(false);
+          $('matchState').textContent=t('waitTimeout');}
+      }catch(e){/* keep polling */}
+    },2000);
+  }catch(e){setWaiting(false);$('matchState').textContent=e.message;toast(e.message,'error');}
+}
+$('matchBtn').onclick=()=>startMatch(false);
+$('forceMatchBtn').onclick=()=>startMatch(true);
+$('cancelMatchBtn').onclick=async()=>{
+  clearInterval(matchTimer);setWaiting(false);
+  try{await post('/api/match/cancel');}catch(e){}
+  $('matchState').textContent=t('waitCancelled');
+};
+
+/* ---------------- conversations list ---------------- */
+async function loadConvs(silent){
+  if(!me)return;
+  const box=$('convList');
+  if(!silent&&!box.children.length)box.innerHTML=skeletons(3);
+  try{
+    const d=await api('/api/conversations?limit=50');
+    const conversations=asArray(d,'conversations');
+    const unreadTotal=conversations.reduce((a,c)=>a+(c.unread||0),0);
+    $('chatsBadge').textContent=unreadTotal;$('chatsBadge').classList.toggle('hidden',!unreadTotal);
+    if(!conversations.length){box.innerHTML=emptyState('💬',t('noChats'));return;}
+    box.innerHTML=conversations.map(c=>{
+      const o=c.other||{username:t('deletedUser')};
+      return `<div class="item" data-conv="${esc(c.id)}"><div class="row">${avatarHTML(o)}
+        <div class="grow"><b>${esc(o.username)}</b> ${c.unread?`<span class="pill">${esc(c.unread)}</span>`:''}
+        <div class="muted small">${esc(userLine(o))}</div>
+        <div class="muted small">${esc(c.last?c.last.body:'')} ${c.last?'· '+esc(fmtTime(c.last.created_at)):''}</div></div>
+        <span class="pill${c.status==='active'?'':' purple'}">${esc(c.kind==='friend'?'👥 ':'')}${c.status==='active'?t('active'):t('ended')}</span>
+        </div></div>`;}).join('');
+    box.querySelectorAll('[data-conv]').forEach(el=>el.onclick=()=>{
+      const c=conversations.find(x=>String(x.id)===el.dataset.conv);
+      if(c)openConv(c);});
+    $('convErr').textContent='';
+  }catch(e){if(!silent)$('convErr').textContent=e.message;}
+}
+$('refreshChats').onclick=()=>loadConvs();
+
+/* ---------------- chat ---------------- */
+function openConv(conv){
+  const other=conv.other||{username:t('deletedUser')};
+  currentConv=conv.id;currentOther=other;
+  convKind=conv.kind||conv.type||'random';
+  chatEnded=conv.status&&conv.status!=='active';
+  replyTo=null;msgCache.clear();translations.clear();shownTrans.clear();
+  pollDelay=2000;$('msgs').innerHTML=skeletons(2);$('chatErr').textContent='';
+  $('emojiPop').classList.add('hidden');$('icePop').classList.add('hidden');
+  updateReplyBar();renderChatHead();updateEndedUI();
+  $('forceMatchBtn').classList.remove('hidden');
+  setWaiting(false);
+  switchTab('chat');
+  clearTimeout(pollTimer);
+  const loop=async()=>{await pollMsgs();if(currentTab==='chat')pollTimer=setTimeout(loop,pollDelay);};
+  loop();
+  setTimeout(()=>$('msgInput').focus(),150);
+}
+function renderChatHead(){
+  const o=currentOther||{};
+  $('chatTitle').textContent=o.username||t('deletedUser');
+  $('chatMeta').innerHTML=esc(userLine(o))+(o.interests&&o.interests.length?
+    '<br>'+interestPills(o.interests):'');
+  const av=$('chatAvatar');
+  av.outerHTML=avatarHTML(o).replace('class="avatar"','class="avatar" id="chatAvatar"');
+  $('addFriendBtn').classList.toggle('hidden',convKind==='friend'||chatEnded);
+}
+function updateEndedUI(){
+  $('endedNote').classList.toggle('hidden',!chatEnded);
+  $('msgInput').disabled=chatEnded;$('sendBtn').disabled=chatEnded;
+  $('chatTools').classList.toggle('hidden',chatEnded);
+  $('nextBtn').classList.toggle('hidden',chatEnded);
+  $('endBtn').classList.toggle('hidden',chatEnded);
+  if(chatEnded){$('typingState').innerHTML='';renderChatHead();}
+}
+function ticksHTML(m){
+  if(m.sender_id!==me.id)return'';
+  if(m.read_at)return`<span class="ticks read" title="read">✓✓</span>`;
+  if(m.delivered_at)return`<span class="ticks" title="delivered">✓✓</span>`;
+  return`<span class="ticks" title="sent">✓</span>`;
+}
+function msgHTML(m){
+  if(m.kind==='system'||m.sender_id==null&&m.kind)
+    return `<div class="msg system">${esc(m.body)}</div>`;
+  const mine=m.sender_id===me.id;
+  const quoted=m.reply_to_id?msgCache.get(m.reply_to_id):null;
+  const trans=translations.get(m.id);
+  const showT=trans&&shownTrans.has(m.id);
+  return `<div class="msg${mine?' me':''}" data-msg="${esc(m.id)}">
+    ${quoted?`<div class="quote">${esc(quoted.sender_id===me.id?t('you'):(currentOther||{}).username||'')}: ${esc(String(quoted.body).slice(0,120))}</div>`:''}
+    <div>${esc(m.body)}</div>
+    ${showT?`<div class="translation">🌐 ${esc(trans)}</div>`:''}
+    <div class="meta"><span>${esc(fmtTime(m.created_at))}</span>${ticksHTML(m)}</div>
+    <div class="acts">
+      <button data-act="reply" data-id="${esc(m.id)}">↩️ ${esc(t('reply'))}</button>
+      <button data-act="copy" data-id="${esc(m.id)}">📋 ${esc(t('copy'))}</button>
+      <button data-act="translate" data-id="${esc(m.id)}">🌐 ${esc(showT?t('hideTranslation'):t('showTranslation'))}</button>
+    </div></div>`;
+}
+function renderMsgs(list){
+  const box=$('msgs');
+  const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
+  const prevCount=msgCache.size;
+  for(const m of list)msgCache.set(m.id,m);
+  box.innerHTML=list.length?list.map(msgHTML).join(''):emptyState('💬',t('icebreaker')+' 🧊');
+  box.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>msgAction(b.dataset.act,Number(b.dataset.id)||b.dataset.id));
+  if(nearBottom||list.length>prevCount)box.scrollTop=box.scrollHeight;
+}
+async function pollMsgs(){
+  if(!currentConv)return;
+  try{
+    /* since=0 so delivered/read ticks on older own messages refresh too */
+    const d=await api(`/api/conversations/${currentConv}/messages?since=0&limit=200`);
+    const list=asArray(d,'messages');
+    const newIncoming=list.filter(m=>m.sender_id!==me.id&&!msgCache.has(m.id));
+    renderMsgs(list);
+    pollDelay=list.length&&newIncoming.length?2000:Math.min(5000,pollDelay+400);
+    $('typingState').innerHTML=d.typing?
+      `<span>${esc(t('typing'))}</span><i></i><i></i><i></i>`:'';
+    if(d.other){currentOther={...currentOther,...d.other};renderChatHead();}
+    if(d.conversation&&d.conversation.other){currentOther=d.conversation.other;renderChatHead();}
+    const status=d.status||(d.conversation&&d.conversation.status);
+    if(status&&status!=='active'&&!chatEnded){chatEnded=true;updateEndedUI();loadConvs(true);}
+    if(autoTranslate)for(const m of newIncoming.slice(-5))translateMsg(m.id,true);
+  }catch(e){$('chatErr').textContent=e.message;pollDelay=5000;}
+}
+async function msgAction(act,id){
+  const m=msgCache.get(id)||msgCache.get(Number(id));
+  if(!m)return;
+  if(act==='reply'){replyTo=m;updateReplyBar();$('msgInput').focus();}
+  else if(act==='copy'){
+    try{await navigator.clipboard.writeText(m.body);toast(t('copied'),'ok');}
+    catch(e){toast(m.body);}
+  }
+  else if(act==='translate')translateMsg(m.id);
+}
+function updateReplyBar(){
+  $('replyBar').classList.toggle('hidden',!replyTo);
+  if(replyTo)$('replyText').textContent='↩️ '+t('replyingTo')+': '+String(replyTo.body).slice(0,90);
+}
+$('replyCancel').onclick=()=>{replyTo=null;updateReplyBar();};
+async function translateMsg(id,silent){
+  const m=msgCache.get(id);if(!m)return;
+  if(translations.has(id)&&!silent){
+    shownTrans.has(id)?shownTrans.delete(id):shownTrans.add(id);
+    renderMsgs([...msgCache.values()]);return;
+  }
+  if(translations.has(id))return;
+  try{
+    const d=await post('/api/translate',{text:m.body,target:lang});
+    const text=d.translated||d.translation||d.text;
+    if(!text)throw new Error(t('translateFail'));
+    translations.set(id,text);shownTrans.add(id);
+    renderMsgs([...msgCache.values()]);
+  }catch(e){if(!silent)toast(e.status===404?t('translateFail'):e.message,'error');}
+}
+function updateTranslateBtn(){
+  $('translateToggleBtn').style.opacity=autoTranslate?'1':'.65';
+  $('setAutoTranslate').checked=autoTranslate;
+}
+$('translateToggleBtn').onclick=()=>{
+  autoTranslate=!autoTranslate;
+  localStorage.setItem('sudfa_auto_translate',autoTranslate?'1':'0');
+  updateTranslateBtn();toast(autoTranslate?t('autoOn'):t('autoOff'),'ok');
+  if(autoTranslate)[...msgCache.values()].filter(m=>m.sender_id!==me.id).slice(-8)
+    .forEach(m=>translateMsg(m.id,true));
+};
+async function sendMsg(){
+  const body=$('msgInput').value.trim();
+  if(!body||!currentConv||chatEnded)return;
+  $('msgInput').value='';$('sendBtn').disabled=true;
+  const payload={body,client_msg_id:clientMsgId()};
+  if(replyTo)payload.reply_to_id=replyTo.id;
+  try{
+    await post(`/api/conversations/${currentConv}/messages`,payload);
+    replyTo=null;updateReplyBar();$('chatErr').textContent='';
+    pollDelay=2000;await pollMsgs();
+  }catch(e){$('msgInput').value=body;$('chatErr').textContent=e.message;toast(e.message,'error');}
+  finally{$('sendBtn').disabled=chatEnded;$('msgInput').focus();}
+}
+$('sendBtn').onclick=sendMsg;
+$('msgInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}});
+$('msgInput').addEventListener('input',()=>{
+  const now=Date.now();
+  if(currentConv&&!chatEnded&&now-lastTypingSent>3000){lastTypingSent=now;
+    post(`/api/conversations/${currentConv}/typing`).catch(()=>{});}
+});
+function emojiPopHTML(){return `<div class="emoji-grid">${EMOJIS.map(e=>
+  `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div>`;}
+function wireEmoji(pop,input){
+  pop.innerHTML=emojiPopHTML();
+  pop.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>{
+    input.value+=b.dataset.emoji;input.focus();});
+}
+wireEmoji($('emojiPop'),$('msgInput'));
+wireEmoji($('roomEmojiPop'),$('roomInput'));
+$('emojiBtn').onclick=()=>{$('emojiPop').classList.toggle('hidden');$('icePop').classList.add('hidden');};
+$('iceBtn').onclick=()=>{$('icePop').classList.toggle('hidden');$('emojiPop').classList.add('hidden');};
+async function sendIcebreaker(category){
+  $('icePop').classList.add('hidden');
+  if(!currentConv)return;
+  const d=await soft(()=>post(`/api/conversations/${currentConv}/icebreaker`,{category}),null);
+  if(d===null){ /* fallback: fetch a question and prefill */
+    const q=await soft(()=>api('/api/icebreaker?category='+encodeURIComponent(category)),null);
+    const text=q&&(q.question||q.text||(q.icebreaker&&(q.icebreaker.text||q.icebreaker.question)));
+    if(text){$('msgInput').value='🧊 '+text;$('msgInput').focus();}
+    return;
+  }
+  const text=d.question||d.text;
+  if(text&&!d.message&&!d.id){$('msgInput').value='🧊 '+text;$('msgInput').focus();}
+  else pollMsgs();
+}
+$('addFriendBtn').onclick=async()=>{
+  if(!currentConv)return;
+  const d=await soft(()=>post(`/api/conversations/${currentConv}/friend-request`),null);
+  if(d!==null){toast(t('friendReqSent'),'ok');$('addFriendBtn').classList.add('hidden');}
+};
+$('chatOtherBox').onclick=()=>{if(currentOther&&currentOther.id)showUserProfile(currentOther.id);};
+async function endCurrent(){
+  try{if(currentConv&&!chatEnded)await post(`/api/conversations/${currentConv}/end`);}catch(e){}
+  chatEnded=true;updateEndedUI();
+}
+$('endBtn').onclick=async()=>{
+  if(!await dialog({title:t('endConfirm')}))return;
+  await endCurrent();loadConvs(true);
+};
+$('nextBtn').onclick=async()=>{await endCurrent();switchTab('home');startMatch(true);};
+$('searchNewBtn').onclick=()=>{switchTab('home');startMatch(true);};
+$('reportBtn').onclick=async()=>{
+  const reason=await dialog({title:t('report'),input:true,placeholder:t('reportReason')});
+  if(reason===null)return;
+  try{await post(`/api/conversations/${currentConv}/report`,{reason});
+    toast(t('reportSent'),'ok');}
+  catch(e){toast(e.message,'error');}
+};
+$('blockBtn').onclick=async()=>{
+  if(!await dialog({title:t('blockConfirm')}))return;
+  try{await post(`/api/conversations/${currentConv}/block`);
+    switchTab('chats');}
+  catch(e){toast(e.message,'error');}
+};
+$('backBtn').onclick=()=>switchTab('chats');
+
+/* ---------------- friends ---------------- */
+function friendRow(u,buttons){
+  return `<div class="item static"><div class="row">${avatarHTML(u)}
+    <div class="grow"><b>${esc(u.username)}</b>
+    <div class="muted small">${esc(userLine(u))}</div>${interestPills(u.interests)}</div>
+    <div class="row">${buttons}</div></div></div>`;
+}
+async function loadFriends(silent){
+  if(!me)return;
+  try{
+    const d=await api('/api/friends');
+    const friends=asArray(d,'friends').map(normUser).filter(Boolean);
+    const incoming=asArray(d,'incoming','requests','incoming_requests').map(normUser).filter(Boolean);
+    const outgoing=asArray(d,'outgoing','sent','outgoing_requests').map(normUser).filter(Boolean);
+    $('friendsBadge').textContent=incoming.length;
+    $('friendsBadge').classList.toggle('hidden',!incoming.length);
+    $('incomingList').innerHTML=incoming.length?incoming.map(u=>friendRow(u,
+      `<button class="sm" data-fact="accept" data-id="${esc(u._entryId??u.id)}">${esc(t('accept'))}</button>
+       <button class="ghost sm" data-fact="reject" data-id="${esc(u._entryId??u.id)}">${esc(t('reject'))}</button>`)).join('')
+      :emptyState('📨',t('noIncoming'));
+    $('friendsList').innerHTML=friends.length?friends.map(u=>friendRow(u,
+      `<button class="cyan sm" data-fact="chat" data-id="${esc(u.id)}">💬 ${esc(t('chat'))}</button>
+       <button class="ghost sm" data-fact="profile" data-id="${esc(u.id)}">👤</button>
+       <button class="ghost sm" data-fact="remove" data-id="${esc(u.id)}">${esc(t('remove'))}</button>`)).join('')
+      :emptyState('👥',t('noFriends'));
+    $('outgoingList').innerHTML=outgoing.length?outgoing.map(u=>friendRow(u,
+      `<button class="ghost sm" data-fact="cancel" data-id="${esc(u._entryId??u.id)}">${esc(t('cancel'))}</button>`)).join('')
+      :emptyState('📤',t('noOutgoing'));
+    document.querySelectorAll('[data-fact]').forEach(b=>b.onclick=()=>friendAction(b.dataset.fact,b.dataset.id));
+  }catch(e){
+    if(!silent)toast(e.status===404?t('unavailable'):e.message,'error');
+    if(!silent){$('friendsList').innerHTML=emptyState('👥',t('unavailable'));}
+  }
+}
+async function friendAction(act,id){
+  if(act==='profile')return showUserProfile(id);
+  if(act==='remove'&&!await dialog({title:t('removeFriendConfirm')}))return;
+  const paths={accept:`/api/friends/${id}/accept`,reject:`/api/friends/${id}/reject`,
+    cancel:`/api/friends/${id}/cancel`,remove:`/api/friends/${id}/remove`,
+    chat:`/api/friends/${id}/chat`};
+  const d=await soft(()=>post(paths[act]),null);
+  if(d===null)return;
+  if(act==='chat'&&(d.conversation||d.id))return openConv(d.conversation||d);
+  toast(t('saved'),'ok');loadFriends();loadConvs(true);
+}
+
+/* ---------------- rooms ---------------- */
+async function loadRooms(silent){
+  if(!me)return;
+  const box=$('roomsList');
+  if(!silent&&!box.children.length)box.innerHTML=skeletons(3);
+  try{
+    const q=encodeURIComponent($('roomSearch').value.trim());
+    const d=await api('/api/rooms'+(q?'?q='+q:''));
+    const rooms=asArray(d,'rooms');
+    if(!rooms.length){box.innerHTML=emptyState('🚪',t('noRooms'));return;}
+    box.innerHTML=rooms.map(r=>{
+      const count=r.member_count??r.members_count??r.members??0;
+      const joined=r.is_member||r.joined||r.member;
+      return `<div class="item static"><div class="row">
+        <div class="avatar">${initial(r.name||'🚪')}</div>
+        <div class="grow"><b>${esc(r.name)}</b>
+          <span class="pill">${r.is_private?'🔒 '+esc(t('private')):'🌍 '+esc(t('publicRoom'))}</span>
+          <div class="muted small">${esc(r.topic||'')}</div>
+          <div class="muted small">${esc(flag(r.country))} ${esc(r.country||t('other'))} · ${esc(langName(r.language)||t('anyLanguage'))} · 👥 ${esc(count)}/${esc(r.max_members||'∞')}</div></div>
+        <button class="${joined?'cyan':'sm'} sm" data-room="${esc(r.id)}" data-joined="${joined?'1':''}">
+          ${joined?esc(t('open')):esc(t('join'))}</button>
+        </div></div>`;}).join('');
+    box.querySelectorAll('[data-room]').forEach(b=>b.onclick=async()=>{
+      const room=rooms.find(r=>String(r.id)===b.dataset.room);
+      if(!room)return;
+      if(b.dataset.joined)return openRoom(room);
+      const d=await soft(()=>post(`/api/rooms/${room.id}/join`),null);
+      if(d!==null){toast(t('joinedRoom'),'ok');openRoom(d.room||room);}
+    });
+  }catch(e){
+    if(!silent){box.innerHTML=emptyState('🚪',e.status===404?t('unavailable'):e.message);}
+  }
+}
+$('roomSearchBtn').onclick=()=>loadRooms();
+$('roomSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadRooms();});
+$('toggleCreateRoom').onclick=()=>$('createRoomCard').classList.toggle('hidden');
+$('createRoomBtn').onclick=async()=>{
+  const name=$('roomName').value.trim();
+  if(!name){toast(t('roomName'),'error');return;}
+  const d=await soft(()=>post('/api/rooms',{name,topic:$('roomTopic').value.trim(),
+    country:$('roomCountry').value,language:$('roomLanguage').value,
+    max_members:Number($('roomMax').value)||50,is_private:$('roomPrivate').checked}),null);
+  if(d!==null){toast(t('roomCreated'),'ok');$('createRoomCard').classList.add('hidden');
+    loadRooms();if(d.room||d.id)openRoom(d.room||d);}
+};
+function openRoom(room){
+  currentRoom=room;roomLastId=0;roomMsgIds.clear();
+  $('roomMsgs').innerHTML=skeletons(2);$('roomErr').textContent='';
+  $('roomMembers').classList.add('hidden');$('roomEmojiPop').classList.add('hidden');
+  $('roomTitle').textContent='🚪 '+(room.name||'');
+  const count=room.member_count??room.members_count??'';
+  $('roomMeta').textContent=[room.topic,flag(room.country)+' '+(room.country||t('other')),
+    langName(room.language),count!==''?'👥 '+count+'/'+(room.max_members||'∞'):''].filter(Boolean).join(' · ');
+  switchTab('roomchat');
+  clearTimeout(roomPollTimer);
+  const loop=async()=>{await pollRoomMsgs();
+    if(currentTab==='roomchat')roomPollTimer=setTimeout(loop,2500);};
+  loop();
+}
+function roomMsgHTML(m){
+  const mine=m.sender_id===me.id;
+  const name=m.sender_username||m.username||(m.sender&&m.sender.username)||(mine?t('you'):t('deletedUser'));
+  if(m.kind==='system')return `<div class="msg system">${esc(m.body)}</div>`;
+  return `<div class="msg${mine?' me':''}">${mine?'':`<div class="sender">${esc(name)}</div>`}
+    <div>${esc(m.body)}</div>
+    <div class="meta"><span>${esc(fmtTime(m.created_at))}</span></div></div>`;
+}
+async function pollRoomMsgs(){
+  if(!currentRoom)return;
+  try{
+    const d=await api(`/api/rooms/${currentRoom.id}/messages?since=${roomLastId}&limit=200`);
+    const list=asArray(d,'messages');
+    const box=$('roomMsgs');
+    if(roomLastId===0)box.innerHTML=list.length?'':emptyState('💬',t('icebreaker')+' 🧊');
+    let added=false;
+    for(const m of list){
+      if(roomMsgIds.has(m.id))continue;
+      roomMsgIds.add(m.id);roomLastId=Math.max(roomLastId,m.id||0);
+      box.insertAdjacentHTML('beforeend',roomMsgHTML(m));added=true;
+    }
+    if(added)box.scrollTop=box.scrollHeight;
+  }catch(e){$('roomErr').textContent=e.status===404?t('unavailable'):e.message;}
+}
+async function sendRoomMsg(){
+  const body=$('roomInput').value.trim();
+  if(!body||!currentRoom)return;
+  $('roomInput').value='';
+  try{
+    await post(`/api/rooms/${currentRoom.id}/messages`,{body,client_msg_id:clientMsgId()});
+    $('roomErr').textContent='';pollRoomMsgs();
+  }catch(e){$('roomInput').value=body;toast(e.message,'error');}
+}
+$('roomSendBtn').onclick=sendRoomMsg;
+$('roomInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendRoomMsg();}});
+$('roomEmojiBtn').onclick=()=>$('roomEmojiPop').classList.toggle('hidden');
+$('roomIceBtn').onclick=async()=>{
+  const q=await soft(()=>api('/api/icebreaker?category=general'),null);
+  const text=q&&(q.question||q.text||(q.icebreaker&&(q.icebreaker.text||q.icebreaker.question)));
+  if(text){$('roomInput').value='🧊 '+text;$('roomInput').focus();}
+};
+$('roomBackBtn').onclick=()=>switchTab('rooms');
+$('roomLeaveBtn').onclick=async()=>{
+  if(!currentRoom||!await dialog({title:t('leaveConfirm')}))return;
+  const d=await soft(()=>post(`/api/rooms/${currentRoom.id}/leave`),null);
+  if(d!==null){toast(t('leftRoom'),'ok');currentRoom=null;switchTab('rooms');}
+};
+$('roomInviteBtn').onclick=async()=>{
+  if(!currentRoom)return;
+  const who=await dialog({title:t('invite'),input:true,placeholder:t('invitePrompt')});
+  if(!who)return;
+  const body=/^\d+$/.test(who.trim())?{userId:Number(who.trim())}:{username:who.trim()};
+  const d=await soft(()=>post(`/api/rooms/${currentRoom.id}/invite`,body),null);
+  if(d!==null)toast(t('sent'),'ok');
+};
+$('roomMembersBtn').onclick=async()=>{
+  const box=$('roomMembers');
+  if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');box.innerHTML=skeletons(2);
+  const d=await soft(()=>api(`/api/rooms/${currentRoom.id}/members`),null);
+  if(d===null){box.innerHTML=emptyState('👥',t('unavailable'));return;}
+  const members=asArray(d,'members').map(normUser).filter(Boolean);
+  const iAmOwner=currentRoom&&(currentRoom.owner_id===me.id||currentRoom.is_owner);
+  box.innerHTML=members.length?members.map(u=>{
+    const isOwner=currentRoom.owner_id===u.id||u.is_owner||u.role==='owner';
+    return friendRow(u,`${isOwner?`<span class="pill purple">👑 ${esc(t('owner'))}</span>`:''}
+      <button class="ghost sm" data-mact="profile" data-id="${esc(u.id)}">👤</button>
+      ${u.id!==me.id?`<button class="ghost sm" data-mact="friend" data-id="${esc(u.id)}">➕</button>`:''}
+      ${iAmOwner&&u.id!==me.id?`<button class="ghost sm" data-mact="kick" data-id="${esc(u.id)}">${esc(t('kick'))}</button>
+      <button class="danger sm" data-mact="ban" data-id="${esc(u.id)}">${esc(t('banRoom'))}</button>`:''}`);
+  }).join(''):emptyState('👥',t('noFriends'));
+  box.querySelectorAll('[data-mact]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.id;
+    if(b.dataset.mact==='profile')return showUserProfile(id);
+    if(b.dataset.mact==='friend'){
+      const r=await soft(()=>post('/api/friends/request',{userId:Number(id)||id}),null);
+      if(r!==null)toast(t('friendReqSent'),'ok');return;
+    }
+    if(!await dialog({title:t(b.dataset.mact==='kick'?'kickConfirm':'banRoomConfirm')}))return;
+    const r=await soft(()=>post(`/api/rooms/${currentRoom.id}/${b.dataset.mact}`,
+      {userId:Number(id)||id}),null);
+    if(r!==null){toast(t('saved'),'ok');box.classList.add('hidden');$('roomMembersBtn').click();}
+  });
+};
+
+/* ---------------- profile / achievements / leaderboard ---------------- */
+function renderColors(){
+  $('pfColors').innerHTML=COLORS.map(c=>
+    `<button type="button" class="swatch${c===selectedColor?' on':''}" data-color="${c}"
+      style="background:${c}" aria-label="${c}"></button>`).join('');
+  $('pfColors').querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{
+    selectedColor=b.dataset.color;renderColors();
+    $('profileAvatar').style.background=selectedColor;});
+}
+function renderProfile(){
+  const p=profile||me||{};
+  $('profileName').textContent=p.username||(me&&me.username)||'';
+  $('profileMeta').innerHTML=esc(userLine({...p,online:true}))+
+    (p.bio?`<br>${esc(p.bio)}`:'')+'<br>'+interestPills(p.interests);
+  const av=$('profileAvatar');
+  av.textContent=String(p.username||'?').charAt(0).toUpperCase();
+  av.style.background=p.avatar_color&&/^#[0-9a-fA-F]{3,8}$/.test(p.avatar_color)?p.avatar_color:'';
+  const xp=Number(p.xp||0),level=Number(p.level||1);
+  $('levelPill').textContent='⭐ '+t('level')+' '+level;
+  $('xpPill').textContent=xp+' '+t('points');
+  $('xpFill').style.width=Math.min(100,(xp%100))+'%';
+  const s=p.stats||{};
+  const stats=[[s.chats??s.conversations??s.matches,t('statsChats'),'💬'],
+    [s.messages??s.messages_sent,t('statsMsgs'),'✉️'],
+    [s.friends,t('statsFriends'),'👥'],[s.rooms,t('statsRooms'),'🚪'],
+    [s.active_days??s.days,t('statsDays'),'📅']].filter(([v])=>v!==undefined&&v!==null);
+  $('statsGrid').innerHTML=stats.length?stats.map(([v,label,icon])=>
+    `<div class="card stat" style="margin:0"><span>${icon}</span><b>${esc(v)}</b>
+     <span class="muted">${esc(label)}</span></div>`).join(''):'';
+  if(document.activeElement!==$('pfBio')){
+    $('pfUsername').value=p.username||'';
+    if(p.country)$('pfCountry').value=p.country;
+    $('pfLanguage').value=p.language||lang;
+    $('pfBio').value=p.bio||'';
+    $('pfPrivacy').value=p.privacy||'public';
+    $('setPrivacy').value=p.privacy||'public';
+    profileInterests=new Set(Array.isArray(p.interests)?p.interests:[]);
+    renderChips($('pfInterests'),profileInterests);
+    if(p.avatar_color)selectedColor=p.avatar_color;
+    renderColors();
+    const np=p.notif_prefs||{};
+    $('npMessages').checked=np.messages!==false;
+    $('npFriends').checked=np.friends!==false;
+    $('npRooms').checked=np.rooms!==false;
+    $('npSystem').checked=np.system!==false;
+  }
+  if(p.achievements)renderAchievements(p.achievements);
+}
+async function loadProfile(silent){
+  if(!me)return;
+  try{
+    const d=await api('/api/profile');
+    profile=d.profile||d.user||d;
+    if(profile.username)me={...me,...profile};
+    renderProfile();renderWho();
+  }catch(e){
+    profile=me;renderProfile();
+    if(!silent)toast(e.status===404?t('unavailable'):e.message,'error');
+  }
+}
+function profilePayload(){
+  return {username:$('pfUsername').value.trim(),country:$('pfCountry').value,
+    language:$('pfLanguage').value,interests:[...profileInterests],
+    bio:$('pfBio').value.trim(),avatar_color:selectedColor,
+    privacy:$('setPrivacy').value||$('pfPrivacy').value,
+    notif_prefs:{messages:$('npMessages').checked,friends:$('npFriends').checked,
+      rooms:$('npRooms').checked,system:$('npSystem').checked}};
+}
+async function saveProfile(msgEl){
+  const d=await soft(()=>put('/api/profile',profilePayload()),null);
+  if(d===null)return;
+  profile=d.profile||d.user||{...profile,...profilePayload()};
+  me={...me,...profile};renderProfile();renderWho();
+  toast(t('saved'),'ok');if(msgEl)msgEl.textContent=t('saved');
+}
+$('saveProfileBtn').onclick=()=>saveProfile($('profileMsg'));
+$('saveSettingsPrefsBtn').onclick=()=>saveProfile($('settingsMsg'));
+$('setAutoTranslate').onchange=e=>{
+  autoTranslate=e.target.checked;
+  localStorage.setItem('sudfa_auto_translate',autoTranslate?'1':'0');
+  updateTranslateBtn();
+};
+function renderAchievements(list){
+  const items=Array.isArray(list)?list:[];
+  $('achList').innerHTML=items.length?items.map(a=>{
+    const unlocked=a.unlocked||a.earned||a.completed;
+    return `<div class="ach${unlocked?'':' locked'}"><span class="a-icon">${esc(a.icon||'🏅')}</span>
+      <div class="grow"><b>${esc(a.name||a.title||a.key||'')}</b>
+      <div class="muted small">${esc(a.description||'')}</div>
+      ${a.progress!==undefined?`<div class="xpbar"><div style="width:${Math.min(100,Number(a.progress)||0)}%"></div></div>`:''}</div>
+      <span class="pill${unlocked?'':' purple'}">${unlocked?'✅ '+esc(t('unlocked')):'🔒 '+esc(t('locked'))}</span></div>`;
+  }).join(''):emptyState('🏆',t('noAch'));
+}
+async function loadAchievements(){
+  const d=await soft(()=>api('/api/achievements'),null);
+  if(d!==null)renderAchievements(asArray(d,'achievements'));
+  else if(profile&&profile.achievements)renderAchievements(profile.achievements);
+}
+async function loadLeaderboard(){
+  const box=$('boardList');
+  const d=await soft(()=>api('/api/leaderboard'),null);
+  if(d===null){box.innerHTML=emptyState('🥇',t('unavailable'));return;}
+  const rows=asArray(d,'leaderboard','users','top');
+  box.innerHTML=rows.length?rows.map((u,i)=>{
+    const user=normUser(u)||{};
+    return `<div class="item static"><div class="row">
+      <span class="rank">${['🥇','🥈','🥉'][i]||(u.rank||i+1)}</span>${avatarHTML(user)}
+      <div class="grow"><b>${esc(user.username)}</b>
+      <div class="muted small">${esc(flag(user.country))} ${esc(user.country||t('other'))}</div></div>
+      <span class="pill purple">⭐ ${esc(t('level'))} ${esc(u.level??user.level??1)}</span>
+      <span class="pill">${esc(u.xp??user.xp??0)} ${esc(t('points'))}</span></div></div>`;
+  }).join(''):emptyState('🥇',t('noBoard'));
+}
+async function showUserProfile(id){
+  const d=await soft(()=>api(`/api/users/${id}/profile`),null);
+  if(d===null)return;
+  const u=d.profile||d.user||d;
+  const html=`<div class="row">${avatarHTML(u,64)}<div>
+    <div class="muted">${esc(userLine(u))}</div>
+    <div>${interestPills(u.interests)}</div></div></div>
+    <p>${esc(u.bio||t('noBio'))}</p>
+    <p class="muted small">⭐ ${esc(t('level'))} ${esc(u.level??1)} · ${esc(u.xp??0)} ${esc(t('points'))}
+    ${u.created_at?' · '+esc(t('joined'))+' '+esc(fmtDate(u.created_at)):''}</p>
+    ${u.id!==me.id?`<button id="dlgFriendBtn" class="cyan">➕ ${esc(t('addFriend'))}</button>`:''}`;
+  const p=dialog({title:u.username||t('viewProfile'),text:html,html:true});
+  const fb=$('dlgFriendBtn');
+  if(fb)fb.onclick=async()=>{
+    const r=await soft(()=>post('/api/friends/request',{userId:Number(u.id)||u.id}),null);
+    if(r!==null)toast(t('friendReqSent'),'ok');
+  };
+  await p;
+}
+
+/* ---------------- notifications ---------------- */
+async function loadNotifications(silent){
+  if(!me)return;
+  try{
+    const d=await api('/api/notifications');
+    const list=asArray(d,'notifications');
+    const unread=d.unread??list.filter(n=>!n.read_at&&!n.is_read&&!n.read).length;
+    $('bellBadge').textContent=unread;
+    $('bellBadge').classList.toggle('hidden',!unread);
+    $('notifList').innerHTML=list.length?list.map(n=>{
+      const isUnread=!n.read_at&&!n.is_read&&!n.read;
+      return `<div class="notif${isUnread?' unread':''}" data-notif="${esc(n.id)}">
+        <b>${esc(n.title||t('system'))}</b>
+        <div class="muted small">${esc(n.body||n.text||'')}</div>
+        <div class="muted small">${esc(fmtDate(n.created_at))} ${esc(fmtTime(n.created_at))}</div></div>`;
+    }).join(''):emptyState('🔔',t('noNotifs'));
+    $('notifList').querySelectorAll('[data-notif]').forEach(el=>el.onclick=async()=>{
+      await soft(()=>post('/api/notifications/read',{id:Number(el.dataset.notif)||el.dataset.notif}),null);
+      loadNotifications(true);
+    });
+  }catch(e){
+    if(!silent)toast(e.status===404?t('unavailable'):e.message,'error');
+    $('notifList').innerHTML=emptyState('🔔',t('unavailable'));
+  }
+}
+$('bellBtn').onclick=()=>{
+  $('notifPanel').classList.toggle('hidden');
+  if(!$('notifPanel').classList.contains('hidden'))loadNotifications();
+};
+$('notifClose').onclick=()=>$('notifPanel').classList.add('hidden');
+$('notifReadAll').onclick=async()=>{
+  const d=await soft(()=>post('/api/notifications/read-all'),null);
+  if(d!==null)loadNotifications(true);
+};
+document.addEventListener('click',e=>{
+  if(!$('notifPanel').classList.contains('hidden')&&
+     !$('notifPanel').contains(e.target)&&e.target!==$('bellBtn')&&
+     !$('bellBtn').contains(e.target))
+    $('notifPanel').classList.add('hidden');
+});
+
+/* ---------------- account settings ---------------- */
 $('changePwBtn').onclick=async()=>{
   try{await post('/api/change-password',{currentPassword:$('curPw').value,newPassword:$('newPw').value});
-    $('accountMsg').textContent='تم تغيير كلمة المرور وتسجيل خروج كل الأجهزة الأخرى';}
+    $('accountMsg').textContent=t('pwChanged');toast(t('pwChanged'),'ok');}
   catch(e){$('accountMsg').textContent=e.message;}
 };
 $('logoutAllBtn').onclick=async()=>{
@@ -283,272 +1559,259 @@ $('logoutAllBtn').onclick=async()=>{
   catch(e){$('accountMsg').textContent=e.message;}
 };
 $('deleteAccountBtn').onclick=async()=>{
-  const pw=await dialog({title:'حذف حسابي نهائياً',
-    text:'سيُحذف حسابك ومحادثاتك. أدخل كلمة المرور للتأكيد',input:true});
+  const pw=await dialog({title:t('deleteConfirm'),text:t('deleteText'),input:true,placeholder:t('password')});
   if(pw===null)return;
   try{await post('/api/delete-account',{password:pw});location.reload();}
   catch(e){$('accountMsg').textContent=e.message;}
 };
 
-async function loadConvs(){
-  try{
-    const {conversations}=await api('/api/conversations?limit=50');
-    const box=$('convList'); box.innerHTML='';
-    if(!conversations.length){box.innerHTML='<p class="muted">لا محادثات بعد</p>';return;}
-    for(const c of conversations){
-      const div=document.createElement('div'); div.className='conv';
-      div.innerHTML=`<b>${esc(c.other.username)}</b> ${esc(FLAGS[c.other.country]||'🌍')} ${esc(c.other.country||'أخرى')}
-        ${c.other.online?'🟢':''}
-        ${c.unread?`<span class="badge">${esc(c.unread)}</span>`:''}
-        <span class="muted">${c.status==='active'?'نشطة':'منتهية'} — ${esc(c.last?c.last.body:'')}</span>`;
-      div.onclick=()=>openConv(c.id,c.other);
-      box.appendChild(div);
-    }
-    $('convErr').textContent='';
-  }catch(e){$('convErr').textContent=e.message;}
-}
-async function startMatch(forceNew=false){
-  $('matchBtn').disabled=true; $('matchState').textContent='🔍 نبحث عن شخص عشوائي...';
-  $('cancelMatchBtn').classList.remove('hidden');
-  try{
-    const d=await post('/api/match',{forceNew});
-    if(d.matched) return openConv(d.conversation.id,d.conversation.other);
-    clearInterval(matchTimer);
-    let delay=2000;
-    const tick=async()=>{
-      if(document.hidden) return; // M10: pause polling when tab hidden
-      try{
-        const s=await api('/api/match/status');
-        if(s.matched){clearInterval(matchTimer);openConv(s.conversation.id,s.conversation.other);}
-        else if(!s.waiting){clearInterval(matchTimer);
-          $('matchState').textContent='انتهت مهلة الانتظار، اضغط اتصال عشوائي مجدداً';
-          $('matchBtn').disabled=false;$('cancelMatchBtn').classList.add('hidden');}
-      }catch(e){/* keep trying with backoff */}
-    };
-    matchTimer=setInterval(tick,delay);
-  }catch(e){
-    $('matchState').textContent=e.message; $('matchBtn').disabled=false;
-    $('cancelMatchBtn').classList.add('hidden');
-  }
-}
-$('matchBtn').onclick=()=>startMatch(false);
-$('forceMatchBtn').onclick=()=>startMatch(true);
-$('cancelMatchBtn').onclick=async()=>{ // C7 cancel waiting
-  clearInterval(matchTimer);
-  try{await post('/api/match/cancel');}catch(e){}
-  $('matchState').textContent='أُلغي الانتظار'; $('matchBtn').disabled=false;
-  $('cancelMatchBtn').classList.add('hidden');
-};
-function openConv(id,other){
-  currentConv=id; currentOther=other; lastMsgId=0; chatEnded=false; pollDelay=2000;
-  $('msgs').innerHTML=''; $('chatErr').textContent='';
-  $('chatTitle').textContent=`${other.username} ${FLAGS[other.country]||'🌍'} ${other.country||'أخرى'}`;
-  $('matchBtn').disabled=false; $('matchState').textContent='';
-  $('cancelMatchBtn').classList.add('hidden');
-  $('forceMatchBtn').classList.remove('hidden');
-  show('chat');
-  clearInterval(pollTimer);
-  const loop=async()=>{ await pollMsgs();
-    pollTimer=setTimeout(loop,pollDelay); };
-  loop();
-}
-async function pollMsgs(){
-  if(!currentConv) return;
-  try{
-    const d=await api(`/api/conversations/${currentConv}/messages?since=${lastMsgId}&limit=200`);
-    for(const m of d.messages){
-      lastMsgId=Math.max(lastMsgId,m.id);
-      const div=document.createElement('div');
-      div.className='msg'+(m.sender_id===me.id?' me':'');
-      div.textContent=m.body; $('msgs').appendChild(div);
-    }
-    if(d.messages.length){$('msgs').scrollTop=$('msgs').scrollHeight; pollDelay=2000;}
-    else pollDelay=Math.min(5000,pollDelay+500); // M10 backoff when idle
-    $('typingState').textContent=d.typing?'✍️ الطرف الآخر يكتب...':'';
-    if(d.status!=='active' && !chatEnded){ // m6: suffix once
-      chatEnded=true; $('chatTitle').textContent+=' (منتهية)';
-      clearTimeout(pollTimer);
-    }
-  }catch(e){ $('chatErr').textContent=e.message; pollDelay=5000; }
-}
-async function sendMsg(){
-  const body=$('msgInput').value.trim(); if(!body||!currentConv) return;
-  $('msgInput').value='';
-  try{
-    await post(`/api/conversations/${currentConv}/messages`,{body});
-    $('chatErr').textContent=''; pollDelay=2000; pollMsgs();
-  }catch(e){ $('msgInput').value=body; $('chatErr').textContent=e.message; } // M9 keep text
-}
-$('sendBtn').onclick=sendMsg;
-$('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
-$('msgInput').addEventListener('input',()=>{ // m3 typing indicator
-  const t=Date.now();
-  if(currentConv && t-lastTypingSent>3000){lastTypingSent=t;
-    post(`/api/conversations/${currentConv}/typing`).catch(()=>{});}
-});
-$('nextBtn').onclick=async()=>{
-  try{ if(currentConv) await post(`/api/conversations/${currentConv}/end`); }catch(e){}
-  clearTimeout(pollTimer); show('home'); loadConvs(); startMatch(true);
-};
-$('reportBtn').onclick=async()=>{
-  const reason=await dialog({title:'إبلاغ عن المحادثة',input:true,placeholder:'سبب الإبلاغ'});
-  if(reason===null)return;
-  try{await post(`/api/conversations/${currentConv}/report`,{reason});
-    await dialog({title:'تم إرسال البلاغ للإدارة'});}
-  catch(e){$('chatErr').textContent=e.message;}
-};
-$('blockBtn').onclick=async()=>{
-  if(!await dialog({title:'حظر هذا الشخص وإنهاء المحادثة؟'}))return;
-  try{await post(`/api/conversations/${currentConv}/block`);backHome();}
-  catch(e){$('chatErr').textContent=e.message;}
-};
-function backHome(){
-  clearTimeout(pollTimer); clearInterval(matchTimer);
-  $('matchBtn').disabled=false; $('matchState').textContent='';
-  $('cancelMatchBtn').classList.add('hidden');
-  show('home'); loadConvs();
-}
-$('backBtn').onclick=backHome;
-$('adminBackBtn').onclick=backHome;
-
-// ----- Admin (M5: sections gated by real permissions, failures isolated) -----
+/* ---------------- admin ---------------- */
 async function openAdmin(){
-  show('admin'); $('adminErr').textContent='';
+  $('adminErr').textContent='';
   $('adminSettingsCard').classList.toggle('hidden',!hasPerm('settings.manage'));
+  $('adminBroadcastCard').classList.toggle('hidden',!hasPerm('settings.manage'));
+  $('adminIceCard').classList.toggle('hidden',!hasPerm('settings.manage'));
+  $('adminRoomsCard').classList.toggle('hidden',!hasPerm('settings.manage'));
   $('adminAdsCard').classList.toggle('hidden',!hasPerm('ads.manage'));
   $('adminAuditCard').classList.toggle('hidden',!hasPerm('audit.view'));
   $('adminBackupCard').classList.toggle('hidden',!hasPerm('backup'));
+  $('adminUsersCard').classList.toggle('hidden',!hasPerm('users.view'));
+  $('adminReportsCard').classList.toggle('hidden',!hasPerm('reports.manage'));
   const jobs=[];
-  if(hasPerm('stats.view')) jobs.push(api('/api/admin/stats').then(s=>{
-    $('stats').textContent=`المستخدمون: ${s.users} | المحادثات: ${s.conversations} | الرسائل: ${s.messages} | بلاغات مفتوحة: ${s.openReports} | منتظرون: ${s.waiting} | الصيانة: ${s.maintenance?'مفعّلة':'متوقفة'} | التخزين: ${s.storage}`;
+  if(hasPerm('stats.view'))jobs.push(api('/api/admin/stats').then(s=>{
+    $('stats').textContent=`${t('statsLine')}: ${s.users} | ${t('convsWord')}: ${s.conversations} | ${t('msgsWord')}: ${s.messages} | ${t('openReports')}: ${s.openReports} | ${t('waitingWord')}: ${s.waiting} | ${t('maintWord')}: ${s.maintenance?t('on'):t('off')} | ${t('storageWord')}: ${s.storage}`;
   }));
-  if(hasPerm('users.view')) jobs.push(loadAdminUsers());
-  if(hasPerm('reports.manage')) jobs.push(loadAdminReports());
-  if(hasPerm('settings.manage')) jobs.push(api('/api/admin/settings').then(s=>{ // M8 prefill
-    $('setSiteName').value=s.site_name; $('setAnnouncement').value=s.announcement;
-    $('setMaintenance').checked=s.maintenance==='1';
-  }));
-  if(hasPerm('ads.manage')) jobs.push(loadAds());
-  if(hasPerm('audit.view')) jobs.push(api('/api/admin/audit?limit=50').then(({logs})=>{
+  if(hasPerm('users.view'))jobs.push(loadAdminUsers());
+  if(hasPerm('reports.manage'))jobs.push(loadAdminReports());
+  if(hasPerm('settings.manage')){
+    jobs.push(api('/api/admin/settings').then(s=>{
+      $('setSiteName').value=s.site_name||'';
+      $('setAnnouncement').value=s.announcement||'';
+      $('setMaintenance').checked=s.maintenance==='1'||s.maintenance===true;
+      const bw=s.banned_words;
+      $('setBannedWords').value=Array.isArray(bw)?bw.join('\n'):(bw||'');
+    }));
+    jobs.push(loadAdminIce());
+    jobs.push(loadAdminRooms());
+  }
+  if(hasPerm('ads.manage'))jobs.push(loadAds());
+  if(hasPerm('audit.view'))jobs.push(api('/api/admin/audit?limit=50').then(d=>{
+    const logs=asArray(d,'logs');
     $('adminAudit').innerHTML=logs.map(l=>
-      `<div class="muted">${esc(new Date(l.created_at).toLocaleString('ar'))} — ${esc(l.actor||'')} — ${esc(l.action)} ${esc(l.detail||'')}</div>`).join('')
-      ||'<p class="muted">لا سجلات</p>';
+      `<div class="muted small">${esc(fmtDate(l.created_at))} ${esc(fmtTime(l.created_at))} — ${esc(l.actor||'')} — ${esc(l.action)} ${esc(l.detail||'')}</div>`).join('')
+      ||emptyState('📜',t('noLogs'));
   }));
   const results=await Promise.allSettled(jobs);
   const failed=results.filter(r=>r.status==='rejected');
-  if(failed.length) $('adminErr').textContent='بعض الأقسام لم تُحمَّل: '+failed[0].reason.message;
+  if(failed.length)$('adminErr').textContent=t('partialLoad')+': '+failed[0].reason.message;
 }
-$('openAdminBtn').onclick=openAdmin;
 async function loadAdminUsers(){
   const q=encodeURIComponent($('userSearch').value.trim());
-  const {users}=await api('/api/admin/users?limit=100&q='+q);
-  const canBan=hasPerm('users.ban'), canRole=hasPerm('users.role'), canDel=hasPerm('users.delete');
-  $('adminUsers').innerHTML='<table><tr><th>المستخدم</th><th>الدولة</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr>'+
-    users.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(FLAGS[u.country]||'🌍')} ${esc(u.country||'أخرى')}</td>
-      <td>${esc(u.role)}</td><td>${u.banned?'محظور':'نشط'}</td>
-      <td>${u.role==='super_admin'?'🔒 محمي':`
-        ${canBan?`<button class="ghost" data-act="${u.banned?'unban':'ban'}" data-id="${u.id}">${u.banned?'فك الحظر':'حظر'}</button>`:''}
-        ${canRole?`<button class="ghost" data-act="role" data-id="${u.id}">الدور</button>`:''}
-        ${canRole?`<button class="ghost" data-act="reset-password" data-id="${u.id}">تصفير كلمة المرور</button>`:''}
-        ${canDel?`<button class="ghost" data-act="delete" data-id="${u.id}">حذف</button>`:''}`}</td></tr>`).join('')+'</table>';
-  $('adminUsers').querySelectorAll('button[data-act]').forEach(btn=>{
-    btn.onclick=()=>adminUser(Number(btn.dataset.id),btn.dataset.act);
-  });
+  const d=await api('/api/admin/users?limit=100&q='+q);
+  const users=asArray(d,'users');
+  const canBan=hasPerm('users.ban'),canRole=hasPerm('users.role'),canDel=hasPerm('users.delete');
+  if(!users.length){$('adminUsers').innerHTML=emptyState('👥',t('noUsers'));return;}
+  $('adminUsers').innerHTML=`<table><tr><th>${esc(t('usernameShort'))}</th><th>${esc(t('country'))}</th>
+    <th>${esc(t('role'))}</th><th>${esc(t('status'))}</th><th>${esc(t('actions'))}</th></tr>`+
+    users.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(flag(u.country))} ${esc(u.country||t('other'))}</td>
+      <td>${esc(u.role)}</td><td>${u.banned?esc(t('bannedUser')):esc(t('activeUser'))}</td>
+      <td>${u.role==='super_admin'?esc(t('protected')):`
+        ${canBan?`<button class="ghost sm" data-act="${u.banned?'unban':'ban'}" data-id="${esc(u.id)}">${esc(u.banned?t('unban'):t('ban'))}</button>
+        <button class="ghost sm" data-act="warn" data-id="${esc(u.id)}">${esc(t('warn'))}</button>
+        <button class="ghost sm" data-act="temp-ban" data-id="${esc(u.id)}">${esc(t('tempBan'))}</button>`:''}
+        ${canRole?`<button class="ghost sm" data-act="role" data-id="${esc(u.id)}">${esc(t('role'))}</button>
+        <button class="ghost sm" data-act="reset-password" data-id="${esc(u.id)}">${esc(t('resetPw'))}</button>`:''}
+        ${canDel?`<button class="danger sm" data-act="delete" data-id="${esc(u.id)}">${esc(t('del'))}</button>`:''}`}</td></tr>`).join('')+'</table>';
+  $('adminUsers').querySelectorAll('button[data-act]').forEach(btn=>
+    btn.onclick=()=>adminUser(Number(btn.dataset.id),btn.dataset.act));
 }
 $('userSearchBtn').onclick=()=>loadAdminUsers().catch(e=>$('adminErr').textContent=e.message);
 async function adminUser(id,act){
   try{
-    if(act==='delete' && !await dialog({title:'حذف المستخدم ومحادثاته نهائياً؟'}))return;
+    if(act==='delete'&&!await dialog({title:t('deleteUserConfirm')}))return;
     if(act==='role'){
-      const role=await dialog({title:'تغيير الدور',input:true,placeholder:'admin / moderator / user'});
+      const role=await dialog({title:t('changeRole'),input:true,placeholder:'admin / moderator / user'});
       if(!role)return;
       await post(`/api/admin/users/${id}/role`,{role});
     }else if(act==='reset-password'){
       const d=await post(`/api/admin/users/${id}/reset-password`);
-      await dialog({title:'كلمة مرور مؤقتة',text:d.temporaryPassword+' — '+d.note});
+      await dialog({title:t('tempPw'),text:(d.temporaryPassword||'')+' — '+(d.note||'')});
+    }else if(act==='warn'){
+      const reason=await dialog({title:t('warn'),input:true,placeholder:t('warnReason')});
+      if(reason===null)return;
+      await post(`/api/admin/users/${id}/warn`,{reason});
+      toast(t('sent'),'ok');
+    }else if(act==='temp-ban'){
+      const hours=await dialog({title:t('tempBan'),input:true,placeholder:t('tempBanHours')});
+      if(!hours)return;
+      await post(`/api/admin/users/${id}/temp-ban`,{hours:Number(hours)||24});
+      toast(t('saved'),'ok');
     }else await post(`/api/admin/users/${id}/${act}`);
     openAdmin();
-  }catch(e){$('adminErr').textContent=e.message;}
+  }catch(e){toast(e.status===404?t('unavailable'):e.message,'error');}
 }
 async function loadAdminReports(){
-  const {reports}=await api('/api/admin/reports?limit=100');
-  const box=$('adminReports'); box.innerHTML='';
-  if(!reports.length){box.innerHTML='<p class="muted">لا بلاغات</p>';return;}
-  for(const r of reports){
-    const div=document.createElement('div'); div.className='conv';
-    div.innerHTML=`#${esc(r.id)} ${esc(r.reporter||'محذوف')} ← بلّغ عن ${esc(r.reported||'محذوف')}: ${esc(r.reason||'')} (${esc(r.status)})`;
-    if(r.status==='open'){
-      const btn=document.createElement('button'); btn.className='ghost'; btn.textContent='إغلاق';
-      btn.onclick=async()=>{try{await post(`/api/admin/reports/${r.id}/resolve`);openAdmin();}
-        catch(e){$('adminErr').textContent=e.message;}};
-      div.appendChild(btn);
-    }
-    box.appendChild(div);
-  }
+  const d=await api('/api/admin/reports?limit=100');
+  const reports=asArray(d,'reports');
+  const box=$('adminReports');
+  if(!reports.length){box.innerHTML=emptyState('🚩',t('noReports'));return;}
+  box.innerHTML=reports.map(r=>
+    `<div class="item static"><b>#${esc(r.id)}</b> ${esc(r.reporter||t('deletedUser'))}
+     ${esc(t('reportedBy'))} ${esc(r.reported||t('deletedUser'))}: ${esc(r.reason||'')}
+     <span class="pill">${esc(r.status)}</span>
+     ${r.status==='open'?`<button class="ghost sm" data-resolve="${esc(r.id)}">${esc(t('close'))}</button>`:''}
+     </div>`).join('');
+  box.querySelectorAll('[data-resolve]').forEach(b=>b.onclick=async()=>{
+    try{await post(`/api/admin/reports/${b.dataset.resolve}/resolve`);openAdmin();}
+    catch(e){toast(e.message,'error');}});
 }
+async function loadAdminIce(){
+  const box=$('adminIce');
+  const d=await soft(()=>api('/api/admin/icebreakers'),null);
+  if(d===null){box.innerHTML=emptyState('🧊',t('unavailable'));return;}
+  const items=asArray(d,'icebreakers','items');
+  box.innerHTML=items.length?items.map(i=>
+    `<div class="item static"><div class="row"><div class="grow">${esc(i.text||i.question||'')}
+      <span class="pill">${esc(t('ice_'+i.category)!=='ice_'+i.category?t('ice_'+i.category):i.category||'general')}</span></div>
+      <button class="ghost sm" data-ice-edit="${esc(i.id)}">${esc(t('edit'))}</button>
+      <button class="danger sm" data-ice-del="${esc(i.id)}">${esc(t('del'))}</button></div></div>`).join('')
+    :emptyState('🧊',t('noAch'));
+  box.querySelectorAll('[data-ice-del]').forEach(b=>b.onclick=async()=>{
+    let r=await soft(()=>api(`/api/admin/icebreakers/${b.dataset.iceDel}`,{method:'DELETE'}),null);
+    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${b.dataset.iceDel}/delete`),null);
+    if(r!==null){toast(t('deleted'),'ok');loadAdminIce();}
+  });
+  box.querySelectorAll('[data-ice-edit]').forEach(b=>b.onclick=async()=>{
+    const item=items.find(x=>String(x.id)===b.dataset.iceEdit);
+    const text=await dialog({title:t('edit'),input:true,placeholder:t('question')});
+    if(!text)return;
+    const payload={text,category:(item&&item.category)||'general'};
+    let r=await soft(()=>put(`/api/admin/icebreakers/${b.dataset.iceEdit}`,payload),null);
+    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${b.dataset.iceEdit}`,payload),null);
+    if(r!==null){toast(t('saved'),'ok');loadAdminIce();}
+  });
+}
+$('addIceBtn').onclick=async()=>{
+  const text=$('iceText').value.trim();if(!text)return;
+  const d=await soft(()=>post('/api/admin/icebreakers',{text,category:$('iceCatAdmin').value}),null);
+  if(d!==null){$('iceText').value='';toast(t('iceAdded'),'ok');loadAdminIce();}
+};
+async function loadAdminRooms(){
+  const box=$('adminRooms');
+  const d=await soft(()=>api('/api/admin/rooms'),null);
+  if(d===null){box.innerHTML=emptyState('🚪',t('unavailable'));return;}
+  const rooms=asArray(d,'rooms');
+  box.innerHTML=rooms.length?rooms.map(r=>
+    `<div class="item static"><div class="row"><div class="grow"><b>${esc(r.name)}</b>
+      <div class="muted small">${esc(r.topic||'')} · 👥 ${esc(r.member_count??r.members_count??0)}/${esc(r.max_members||'∞')}
+      ${r.is_private?'🔒':''}</div></div>
+      <button class="danger sm" data-room-del="${esc(r.id)}">${esc(t('del'))}</button></div></div>`).join('')
+    :emptyState('🚪',t('noRooms'));
+  box.querySelectorAll('[data-room-del]').forEach(b=>b.onclick=async()=>{
+    if(!await dialog({title:t('deleteRoomConfirm')}))return;
+    let r=await soft(()=>post(`/api/admin/rooms/${b.dataset.roomDel}/delete`),null);
+    if(r===null)r=await soft(()=>api(`/api/admin/rooms/${b.dataset.roomDel}`,{method:'DELETE'}),null);
+    if(r!==null){toast(t('deleted'),'ok');loadAdminRooms();loadRooms(true);}
+  });
+}
+$('broadcastBtn').onclick=async()=>{
+  const title=$('bcTitle').value.trim(),body=$('bcBody').value.trim();
+  if(!title||!body){toast(t('title')+' / '+t('body'),'error');return;}
+  const d=await soft(()=>post('/api/admin/broadcast',{title,body}),null);
+  if(d!==null){$('bcTitle').value='';$('bcBody').value='';toast(t('broadcastSent'),'ok');}
+};
 $('saveSettingsBtn').onclick=async()=>{
   try{
     await post('/api/admin/settings',{site_name:$('setSiteName').value,
       announcement:$('setAnnouncement').value,
-      maintenance:$('setMaintenance').checked?'1':'0'});
-    $('adminErr').textContent='تم الحفظ'; init();
-  }catch(e){$('adminErr').textContent=e.message;}
+      maintenance:$('setMaintenance').checked?'1':'0',
+      banned_words:$('setBannedWords').value});
+    toast(t('saved'),'ok');init();
+  }catch(e){toast(e.message,'error');}
 };
 async function loadAds(){
-  const {ads}=await api('/api/admin/ads');
-  const box=$('adminAds'); box.innerHTML='';
-  if(!ads.length){box.innerHTML='<p class="muted">لا وحدات إعلانية</p>';return;}
-  for(const a of ads){
-    const div=document.createElement('div'); div.className='conv';
-    div.innerHTML=`<b>${esc(a.name)}</b> — ${esc(a.placement)} — ${esc(a.publisher_id||'بلا ناشر')} / ${esc(a.slot_id||'')} — ${a.enabled?'مفعّلة':'معطلة'} `;
-    for(const [act,label] of [['toggle','تبديل'],['delete','حذف']]){
-      const btn=document.createElement('button'); btn.className='ghost'; btn.textContent=label;
-      btn.onclick=async()=>{try{await post(`/api/admin/ads/${a.id}/${act}`);loadAds();}
-        catch(e){$('adminErr').textContent=e.message;}};
-      div.appendChild(btn);
-    }
-    box.appendChild(div);
-  }
+  const d=await api('/api/admin/ads');
+  const ads=asArray(d,'ads');
+  const box=$('adminAds');
+  if(!ads.length){box.innerHTML=emptyState('📢',t('noAds'));return;}
+  box.innerHTML=ads.map(a=>
+    `<div class="item static"><b>${esc(a.name)}</b> — ${esc(a.placement)} —
+     ${esc(a.publisher_id||'—')} / ${esc(a.slot_id||'')} — ${a.enabled?esc(t('enabled')):esc(t('disabled'))}
+     <button class="ghost sm" data-ad-act="toggle" data-id="${esc(a.id)}">${esc(t('toggle'))}</button>
+     <button class="danger sm" data-ad-act="delete" data-id="${esc(a.id)}">${esc(t('del'))}</button></div>`).join('');
+  box.querySelectorAll('[data-ad-act]').forEach(b=>b.onclick=async()=>{
+    try{await post(`/api/admin/ads/${b.dataset.id}/${b.dataset.adAct}`);loadAds();}
+    catch(e){toast(e.message,'error');}});
 }
 $('addAdBtn').onclick=async()=>{
   try{
     await post('/api/admin/ads',{name:$('adName').value,placement:$('adPlacement').value,
       publisher_id:$('adPublisher').value.trim(),slot_id:$('adSlot').value.trim(),
       code:$('adCode').value});
-    loadAds();
-  }catch(e){$('adminErr').textContent=e.message;}
+    toast(t('saved'),'ok');loadAds();
+  }catch(e){toast(e.message,'error');}
 };
 async function downloadBackup(full){
   try{
     const r=await fetch('/api/admin/backup',{method:'POST',
       headers:{'Content-Type':'application/json','X-Sudfa-Request':'1'},
       body:JSON.stringify({full,passphrase:$('backupPass').value})});
-    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'فشل النسخ');}
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||t('backupFail'));}
     const blob=await r.blob();
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-    a.download=full?'sudfa-backup-encrypted.json':'sudfa-backup-safe.json'; a.click();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=full?'sudfa-backup-encrypted.json':'sudfa-backup-safe.json';a.click();
     URL.revokeObjectURL(a.href);
-    $('backupMsg').textContent='تم تنزيل النسخة الاحتياطية';
+    $('backupMsg').textContent=t('backupDone');
   }catch(e){$('backupMsg').textContent=e.message;}
 }
 $('backupSafeBtn').onclick=()=>downloadBackup(false);
 $('backupFullBtn').onclick=()=>downloadBackup(true);
 $('restoreBtn').onclick=async()=>{
   const file=$('restoreFile').files[0];
-  if(!file){$('backupMsg').textContent='اختر ملف النسخة أولاً';return;}
-  if(!await dialog({title:'استعادة النسخة؟',text:'ستُستبدل البيانات الحالية عدا حسابك'}))return;
+  if(!file){$('backupMsg').textContent=t('pickFile');return;}
+  if(!await dialog({title:t('restoreConfirm'),text:t('restoreText')}))return;
   try{
     const text=await file.text();
     let payload;
     try{const parsed=JSON.parse(text);
       payload=parsed.format==='sudfa-backup-encrypted-v1'
-        ? {encrypted:text,passphrase:$('backupPass').value,confirm:'RESTORE'}
-        : {dump:parsed,confirm:'RESTORE'};
-    }catch(e){throw new Error('الملف ليس JSON صالحاً');}
+        ?{encrypted:text,passphrase:$('backupPass').value,confirm:'RESTORE'}
+        :{dump:parsed,confirm:'RESTORE'};
+    }catch(e){throw new Error(t('badJson'));}
     await post('/api/admin/restore',payload);
-    $('backupMsg').textContent='تمت الاستعادة'; openAdmin();
+    $('backupMsg').textContent=t('restored');toast(t('restored'),'ok');openAdmin();
   }catch(e){$('backupMsg').textContent=e.message;}
 };
+
+/* ---------------- PWA / connectivity ---------------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});
+  });
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredInstall=e;
+  $('installBtn').classList.remove('hidden');
+  $('installBtn2').classList.remove('hidden');
+  toast(t('installReady'),'ok');
+});
+async function doInstall(){
+  if(!deferredInstall)return;
+  deferredInstall.prompt();
+  try{await deferredInstall.userChoice;}catch(e){}
+  deferredInstall=null;
+  $('installBtn').classList.add('hidden');
+  $('installBtn2').classList.add('hidden');
+}
+$('installBtn').onclick=doInstall;
+$('installBtn2').onclick=doInstall;
+window.addEventListener('appinstalled',()=>{
+  $('installBtn').classList.add('hidden');$('installBtn2').classList.add('hidden');});
+function updateOnline(){$('offlineBar').classList.toggle('hidden',navigator.onLine);}
+window.addEventListener('online',()=>{updateOnline();toast('✅','ok');if(me)loadConvs(true);});
+window.addEventListener('offline',()=>{updateOnline();toast(t('offline'),'error');});
+updateOnline();
+updateTranslateBtn();
 init();
 </script>
 </body>
