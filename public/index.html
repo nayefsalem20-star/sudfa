@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صدفة — مراسلات عشوائية</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+  body{margin:0;background:#0b1020;color:#eef1ff;min-height:100vh}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;
+    background:linear-gradient(90deg,#6d28d9,#db2777)}
+  header h1{margin:0;font-size:26px}
+  main{max-width:760px;margin:0 auto;padding:20px}
+  .card{background:#161d36;border:1px solid #2a3357;border-radius:16px;padding:20px;margin-bottom:16px}
+  input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #2a3357;
+    background:#0b1020;color:#eef1ff;font-size:16px}
+  button{background:linear-gradient(90deg,#6d28d9,#db2777);color:#fff;border:0;border-radius:12px;
+    padding:12px 20px;font-size:16px;cursor:pointer}
+  button.ghost{background:#232c4d}
+  button:disabled{opacity:.5}
+  .big{width:100%;padding:20px;font-size:22px;border-radius:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .msgs{height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px}
+  .msg{max-width:78%;padding:10px 14px;border-radius:16px;background:#232c4d;align-self:flex-start}
+  .msg.me{background:#6d28d9;align-self:flex-end}
+  .muted{color:#9aa6cc;font-size:14px}
+  .conv{padding:12px;border:1px solid #2a3357;border-radius:12px;margin:8px 0;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:8px;border-bottom:1px solid #2a3357;text-align:right}
+  .hidden{display:none}
+  #announcement{background:#f59e0b;color:#111;padding:10px;text-align:center;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>✨ صدفة</h1><div id="who"></div></header>
+<div id="announcement" class="hidden"></div>
+<main>
+  <!-- Auth -->
+  <section id="auth" class="card hidden">
+    <h2>أهلاً بك في صدفة</h2>
+    <p class="muted">مراسلات عشوائية مع ناس حقيقيين، كل شيء مجاناً. تظهر الدولة فقط، بدون مدينة.</p>
+    <input id="username" placeholder="اسم المستخدم">
+    <input id="password" type="password" placeholder="كلمة المرور">
+    <select id="country"></select>
+    <div class="row">
+      <button onclick="login()">دخول</button>
+      <button class="ghost" onclick="register()">حساب جديد</button>
+      <button class="ghost" onclick="location.href='/auth/google'">المتابعة باستخدام Google</button>
+    </div>
+    <p id="authErr" class="muted"></p>
+  </section>
+
+  <!-- Home / random -->
+  <section id="home" class="hidden">
+    <div class="card">
+      <button class="big" id="matchBtn" onclick="startMatch()">🎲 اتصال عشوائي</button>
+      <p id="matchState" class="muted"></p>
+    </div>
+    <div class="card">
+      <h3>محادثاتي المحفوظة</h3>
+      <div id="convList"><p class="muted">لا محادثات بعد</p></div>
+    </div>
+    <div class="card hidden" id="adminEntry">
+      <button onclick="openAdmin()">🛡️ لوحة تحكم الأدمن</button>
+    </div>
+    <button class="ghost" onclick="logout()">تسجيل الخروج</button>
+  </section>
+
+  <!-- Chat -->
+  <section id="chat" class="card hidden">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 id="chatTitle" style="margin:0"></h3>
+      <div class="row">
+        <button class="ghost" onclick="reportConv()">إبلاغ</button>
+        <button class="ghost" onclick="blockConv()">حظر</button>
+        <button onclick="nextPerson()">التالي ⏭️</button>
+        <button class="ghost" onclick="backHome()">رجوع</button>
+      </div>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="row">
+      <input id="msgInput" placeholder="اكتب رسالتك..." style="flex:1"
+             onkeydown="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()">إرسال</button>
+    </div>
+  </section>
+
+  <!-- Admin -->
+  <section id="admin" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">🛡️ لوحة التحكم</h2>
+        <button class="ghost" onclick="backHome()">رجوع</button>
+      </div>
+      <div id="stats" class="muted"></div>
+    </div>
+    <div class="card"><h3>المستخدمون</h3><div id="adminUsers"></div></div>
+    <div class="card"><h3>البلاغات</h3><div id="adminReports"></div></div>
+    <div class="card">
+      <h3>إعدادات الموقع</h3>
+      <input id="setSiteName" placeholder="اسم الموقع">
+      <input id="setAnnouncement" placeholder="إعلان/إشعار عام للمستخدمين">
+      <label><input type="checkbox" id="setMaintenance" style="width:auto"> وضع الصيانة</label>
+      <div class="row"><button onclick="saveSettings()">حفظ الإعدادات</button>
+      <button class="ghost" onclick="location.href='/api/admin/backup'">⬇️ نسخة احتياطية</button></div>
+    </div>
+    <div class="card">
+      <h3>إعلانات AdSense</h3>
+      <input id="adName" placeholder="اسم الوحدة الإعلانية">
+      <input id="adPlacement" placeholder="المكان (home / chat / top)">
+      <textarea id="adCode" placeholder="كود AdSense"></textarea>
+      <button onclick="addAd()">إضافة وحدة</button>
+      <div id="adminAds"></div>
+      <p class="muted">الربط الحقيقي يحتاج حساب AdSense معتمداً ونطاقاً خاصاً عند النشر.</p>
+    </div>
+    <div class="card"><h3>سجل التدقيق (Audit Logs)</h3><div id="adminAudit"></div></div>
+  </section>
+</main>
+<script>
+const FLAGS={'السعودية':'🇸🇦','اليمن':'🇾🇪','مصر':'🇪🇬','الإمارات':'🇦🇪','الكويت':'🇰🇼','قطر':'🇶🇦','الأردن':'🇯🇴','المغرب':'🇲🇦','الجزائر':'🇩🇿','تونس':'🇹🇳','العراق':'🇮🇶','سوريا':'🇸🇾','لبنان':'🇱🇧','فلسطين':'🇵🇸','عُمان':'🇴🇲','البحرين':'🇧🇭','ليبيا':'🇱🇾','السودان':'🇸🇩'};
+let me=null, currentConv=null, lastMsgId=0, pollTimer=null, matchTimer=null;
+const $=id=>document.getElementById(id);
+async function api(path,opts={}){
+  const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||'خطأ');
+  return d;
+}
+function show(id){['auth','home','chat','admin'].forEach(s=>$(s).classList.toggle('hidden',s!==id));}
+async function init(){
+  const cfg=await api('/api/config');
+  $('country').innerHTML='<option value="">الدولة (اختياري)</option>'+
+    cfg.countries.map(c=>`<option>${c}</option>`).join('');
+  if(cfg.announcement){$('announcement').textContent=cfg.announcement;$('announcement').classList.remove('hidden');}
+  const {user}=await api('/api/me'); me=user;
+  if(me){enterApp();}else{show('auth');}
+}
+function enterApp(){
+  $('who').textContent=me.username+(me.country?` ${FLAGS[me.country]||''} ${me.country}`:'');
+  $('adminEntry').classList.toggle('hidden',me.role==='user');
+  show('home'); loadConvs();
+}
+async function register(){
+  try{const d=await api('/api/register',{method:'POST',body:JSON.stringify({
+    username:$('username').value,password:$('password').value,country:$('country').value})});
+    me=d.user;enterApp();}catch(e){$('authErr').textContent=e.message;}
+}
+async function login(){
+  try{const d=await api('/api/login',{method:'POST',body:JSON.stringify({
+    username:$('username').value,password:$('password').value})});
+    me=d.user;enterApp();}catch(e){$('authErr').textContent=e.message;}
+}
+async function logout(){await api('/api/logout',{method:'POST'});location.reload();}
+async function loadConvs(){
+  const {conversations}=await api('/api/conversations');
+  $('convList').innerHTML=conversations.length?conversations.map(c=>
+    `<div class="conv" onclick="openConv(${c.id},'${c.other.username}','${c.other.country||''}')">
+       <b>${c.other.username}</b> ${FLAGS[c.other.country]||''} ${c.other.country||''}
+       <span class="muted">${c.status==='active'?'🟢 نشطة':'منتهية'} — ${c.last?c.last.body:''}</span>
+     </div>`).join(''):'<p class="muted">لا محادثات بعد</p>';
+}
+async function startMatch(){
+  $('matchBtn').disabled=true;$('matchState').textContent='🔍 نبحث عن شخص عشوائي...';
+  const d=await api('/api/match',{method:'POST'});
+  if(d.matched)return openConv(d.conversation.id,d.conversation.other.username,d.conversation.other.country);
+  matchTimer=setInterval(async()=>{
+    const s=await api('/api/match/status');
+    if(s.matched){clearInterval(matchTimer);
+      openConv(s.conversation.id,s.conversation.other.username,s.conversation.other.country);}
+  },1500);
+}
+async function openConv(id,username,country){
+  currentConv=id;lastMsgId=0;$('msgs').innerHTML='';
+  $('chatTitle').textContent=`${username} ${FLAGS[country]||''} ${country||''}`;
+  $('matchBtn').disabled=false;$('matchState').textContent='';
+  show('chat');await pollMsgs();
+  clearInterval(pollTimer);pollTimer=setInterval(pollMsgs,1500);
+}
+async function pollMsgs(){
+  if(!currentConv)return;
+  const d=await api(`/api/conversations/${currentConv}/messages?since=${lastMsgId}`);
+  for(const m of d.messages){
+    lastMsgId=Math.max(lastMsgId,m.id);
+    const div=document.createElement('div');
+    div.className='msg'+(m.sender_id===me.id?' me':'');
+    div.textContent=m.body;$('msgs').appendChild(div);
+  }
+  if(d.messages.length)$('msgs').scrollTop=$('msgs').scrollHeight;
+  if(d.status!=='active'){$('chatTitle').textContent+=' (منتهية)';clearInterval(pollTimer);}
+}
+async function sendMsg(){
+  const body=$('msgInput').value.trim();if(!body)return;
+  $('msgInput').value='';
+  await api(`/api/conversations/${currentConv}/messages`,{method:'POST',body:JSON.stringify({body})});
+  pollMsgs();
+}
+async function nextPerson(){
+  if(currentConv)await api(`/api/conversations/${currentConv}/end`,{method:'POST'});
+  clearInterval(pollTimer);show('home');loadConvs();startMatch();
+}
+async function reportConv(){
+  const reason=prompt('سبب الإبلاغ؟')||'';
+  await api(`/api/conversations/${currentConv}/report`,{method:'POST',body:JSON.stringify({reason})});
+  alert('تم إرسال البلاغ للإدارة');
+}
+async function blockConv(){
+  if(!confirm('حظر هذا الشخص وإنهاء المحادثة؟'))return;
+  await api(`/api/conversations/${currentConv}/block`,{method:'POST'});
+  backHome();
+}
+function backHome(){clearInterval(pollTimer);clearInterval(matchTimer);
+  $('matchBtn').disabled=false;$('matchState').textContent='';show('home');loadConvs();}
+
+// ----- Admin -----
+async function openAdmin(){
+  show('admin');
+  const s=await api('/api/admin/stats');
+  $('stats').textContent=`المستخدمون: ${s.users} | المحادثات: ${s.conversations} | الرسائل: ${s.messages} | بلاغات مفتوحة: ${s.openReports} | منتظرون: ${s.waiting} | الصيانة: ${s.maintenance?'مفعّلة':'متوقفة'}`;
+  const {users}=await api('/api/admin/users');
+  $('adminUsers').innerHTML='<table><tr><th>المستخدم</th><th>الدولة</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr>'+
+    users.map(u=>`<tr><td>${u.username}</td><td>${FLAGS[u.country]||''} ${u.country||''}</td>
+      <td>${u.role}</td><td>${u.banned?'محظور':'نشط'}</td>
+      <td>${u.role==='super_admin'?'🔒 محمي':`
+        <button class="ghost" onclick="adminUser(${u.id},'${u.banned?'unban':'ban'}')">${u.banned?'فك الحظر':'حظر'}</button>
+        <button class="ghost" onclick="setRole(${u.id})">الدور</button>
+        <button class="ghost" onclick="adminUser(${u.id},'delete')">حذف</button>`}</td></tr>`).join('')+'</table>';
+  const {reports}=await api('/api/admin/reports');
+  $('adminReports').innerHTML=reports.length?reports.map(r=>
+    `<div class="conv">#${r.id} ${r.reporter} ← بلّغ عن ${r.reported}: ${r.reason||''}
+     (${r.status}) ${r.status==='open'?`<button class="ghost" onclick="resolveReport(${r.id})">إغلاق</button>`:''}</div>`).join('')
+    :'<p class="muted">لا بلاغات</p>';
+  await loadAds();
+  const {logs}=await api('/api/admin/audit');
+  $('adminAudit').innerHTML=logs.slice(0,50).map(l=>
+    `<div class="muted">${new Date(l.created_at).toLocaleString('ar')} — ${l.actor||''} — ${l.action} ${l.detail||''}</div>`).join('');
+}
+async function adminUser(id,act){
+  if(act==='delete'&&!confirm('حذف المستخدم نهائياً؟'))return;
+  try{await api(`/api/admin/users/${id}/${act}`,{method:'POST'});openAdmin();}
+  catch(e){alert(e.message);}
+}
+async function setRole(id){
+  const role=prompt('الدور: admin / moderator / user');if(!role)return;
+  try{await api(`/api/admin/users/${id}/role`,{method:'POST',body:JSON.stringify({role})});openAdmin();}
+  catch(e){alert(e.message);}
+}
+async function resolveReport(id){
+  await api(`/api/admin/reports/${id}/resolve`,{method:'POST'});openAdmin();
+}
+async function saveSettings(){
+  await api('/api/admin/settings',{method:'POST',body:JSON.stringify({
+    site_name:$('setSiteName').value||undefined,
+    announcement:$('setAnnouncement').value,
+    maintenance:$('setMaintenance').checked?'1':'0'})});
+  alert('تم الحفظ');openAdmin();
+}
+async function loadAds(){
+  const {ads}=await api('/api/admin/ads');
+  $('adminAds').innerHTML=ads.map(a=>
+    `<div class="conv"><b>${a.name}</b> — ${a.placement} — ${a.enabled?'مفعّلة':'معطلة'}
+     <button class="ghost" onclick="adAction(${a.id},'toggle')">تبديل</button>
+     <button class="ghost" onclick="adAction(${a.id},'delete')">حذف</button></div>`).join('')
+    ||'<p class="muted">لا وحدات إعلانية</p>';
+}
+async function addAd(){
+  await api('/api/admin/ads',{method:'POST',body:JSON.stringify({
+    name:$('adName').value,placement:$('adPlacement').value,code:$('adCode').value})});
+  loadAds();
+}
+async function adAction(id,act){await api(`/api/admin/ads/${id}/${act}`,{method:'POST'});loadAds();}
+init();
+</script>
+</body>
+</html>
