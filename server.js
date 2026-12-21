@@ -105,6 +105,8 @@ async function exec(sql) {
 const isUniqueViolation = e => !!e && (e.code === '23505' ||
   /unique|duplicate/i.test(String(e.message || '')));
 
+// R6: index health, exposed (names only, no data/secrets) via /api/health.
+const uniqueIndexStatus = { ok: true, missing: [] };
 async function initDb() {
   const ID = isPG ? 'SERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY';
   const BIG = isPG ? 'BIGINT' : 'INTEGER';
@@ -284,12 +286,24 @@ async function initDb() {
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     kicked_at ${BIG} NOT NULL, PRIMARY KEY(room_id,user_id))`);
   // Case-insensitive uniqueness (H5): only if existing data has no duplicates.
+  // R6: never crash existing prod over duplicates, but fail LOUDLY: startup
+  // ERROR log + degraded flag in /api/health (unique_indexes_ok=false).
   const tryUniqueIndex = async (name, ddl, dupSql) => {
     try {
       const dup = await one(dupSql);
-      if (dup) { console.warn(`[sudfa] ${name} NOT created: duplicate values exist, resolve manually.`); return; }
+      if (dup) {
+        uniqueIndexStatus.ok = false; uniqueIndexStatus.missing.push(name);
+        console.error(`[sudfa] ERROR: unique index ${name} NOT created: duplicate values exist. ` +
+          'Case-insensitive uniqueness is NOT enforced until duplicates are resolved and the server restarted. ' +
+          '/api/health reports unique_indexes_ok=false (degraded).');
+        return;
+      }
       await exec(ddl);
-    } catch (e) { console.warn(`[sudfa] ${name} skipped:`, e.message); }
+    } catch (e) {
+      uniqueIndexStatus.ok = false; uniqueIndexStatus.missing.push(name);
+      console.error(`[sudfa] ERROR: unique index ${name} could not be created:`, e.message,
+        '/api/health reports unique_indexes_ok=false (degraded).');
+    }
   };
   await tryUniqueIndex('idx_users_lower_unique',
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_lower_unique ON users(LOWER(username))',
@@ -441,10 +455,25 @@ function textOnlyViolation(bodyObj, text) {
 }
 // Normalize for matching: NFKD, strip Arabic diacritics/tatweel, zero-width
 // chars and separators, so "b a d", "b.a.d", "بـــاد" style evasions match.
+const HOMOGLYPH_MAP = { // Cyrillic/Greek lookalikes -> Latin
+  '\u0430':'a','\u0435':'e','\u043E':'o','\u0440':'p','\u0441':'c','\u0445':'x','\u0443':'y',
+  '\u0456':'i','\u0458':'j','\u0455':'s','\u04BB':'h','\u043A':'k','\u043C':'m','\u0442':'t',
+  '\u03B1':'a','\u03B5':'e','\u03BF':'o','\u03C1':'p','\u03C4':'t','\u03C5':'u','\u03C7':'x',
+  '\u03B9':'i','\u03BA':'k','\u03BD':'v','\u03C9':'w',
+  // Arabic letter variants -> canonical form
+  '\u0625':'\u0627','\u0623':'\u0627','\u0622':'\u0627','\u0671':'\u0627',
+  '\u0629':'\u0647',
+  '\u0649':'\u064A','\u0626':'\u064A','\u06CC':'\u064A',
+  '\u0624':'\u0648',
+  '\u06A9':'\u0643','\u06AF':'\u0643',
+  '\u067E':'\u0628','\u0686':'\u062C','\u06A4':'\u0641',
+  // leet-speak
+  '0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s','!':'i','+':'t' };
 const normalizeForMatch = str => String(str || '').normalize('NFKD')
   .replace(/[\u064B-\u0652\u0670\u0640\u200B-\u200D\uFEFF\u00AD]/g, '')
-  .toLowerCase();
-const compactForMatch = str => normalizeForMatch(str).replace(/[\s._\-*+|/\\]+/g, '');
+  .toLowerCase().replace(/[\s\S]/g, ch => HOMOGLYPH_MAP[ch] || ch);
+// Drop every separator/punctuation so "b a d", "b.a.d", "b-a-d", "b_a_d" match.
+const compactForMatch = str => normalizeForMatch(str).replace(/[^\p{L}\p{N}]+/gu, '');
 let bannedWordsCache = null; // {raw, words:[compact,...]} compiled once per setting value
 function compiledBannedWords() {
   const raw = getSetting('banned_words', '');
@@ -495,17 +524,25 @@ async function notify(userId, type, title, body = '', data = {}) {
        JSON.stringify(data || {}), now()]);
   } catch {}
 }
-async function checkAchievements(userId) {
+const achCheckAt = new Map(); // per-process throttle (see multi-instance note)
+async function checkAchievements(userId, force = false) {
   try {
-    const u = await one('SELECT xp FROM users WHERE id=?', [userId]);
-    if (!u) return;
-    const cnt = async (sql, p) => Number((await one(sql, p)).c);
-    const [convs, friends, rooms, msgs, daily] = await Promise.all([
-      cnt('SELECT COUNT(*) c FROM conversations WHERE user_a=? OR user_b=?', [userId, userId]),
-      cnt("SELECT COUNT(*) c FROM friendships WHERE status='accepted' AND (requester_id=? OR addressee_id=?)", [userId, userId]),
-      cnt('SELECT COUNT(*) c FROM room_members WHERE user_id=? AND banned=0', [userId]),
-      cnt('SELECT COUNT(*) c FROM messages WHERE sender_id=?', [userId]),
-      cnt("SELECT COUNT(*) c FROM xp_events WHERE user_id=? AND kind='daily'", [userId])]);
+    if (!force && now() - (achCheckAt.get(userId) || 0) < 60e3) return;
+    achCheckAt.set(userId, now());
+    if (achCheckAt.size > 10000) achCheckAt.clear();
+    // One round-trip for all counters instead of ~6 queries per message.
+    const agg = await one(`SELECT
+      (SELECT xp FROM users WHERE id=?) AS xp,
+      (SELECT COUNT(*) FROM conversations WHERE user_a=? OR user_b=?) AS convs,
+      (SELECT COUNT(*) FROM friendships WHERE status='accepted' AND (requester_id=? OR addressee_id=?)) AS friends,
+      (SELECT COUNT(*) FROM room_members WHERE user_id=? AND banned=0) AS rooms,
+      (SELECT COUNT(*) FROM messages WHERE sender_id=?) AS msgs,
+      (SELECT COUNT(*) FROM xp_events WHERE user_id=? AND kind='daily') AS daily`,
+      [userId, userId, userId, userId, userId, userId, userId, userId]);
+    if (!agg || agg.xp === null || agg.xp === undefined) return;
+    const u = { xp: agg.xp };
+    const convs = Number(agg.convs), friends = Number(agg.friends),
+      rooms = Number(agg.rooms), msgs = Number(agg.msgs), daily = Number(agg.daily);
     const countryRows = await q(`SELECT DISTINCT o.country AS country FROM conversations c
       JOIN users o ON o.id=CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END
       WHERE c.user_a=? OR c.user_b=?`, [userId, userId, userId]);
@@ -533,6 +570,9 @@ async function awardXp(userId, kind, ref, points) {
   try {
     if (getSetting('maintenance', '0') === '1') return 0; // no XP in maintenance
     const awarded = await withTransaction(async () => {
+      // R7: lock the user row so concurrent awards cannot both pass the
+      // daily cap (PG READ COMMITTED); SQLite txs are already serialized.
+      if (isPG) await one('SELECT id FROM users WHERE id=? FOR UPDATE', [userId]);
       const cap = XP_DAILY_CAPS[kind];
       if (cap !== undefined) {
         const today = Number((await one(
@@ -548,7 +588,7 @@ async function awardXp(userId, kind, ref, points) {
       }
       return 0;
     });
-    if (awarded) await checkAchievements(userId);
+    if (awarded) await checkAchievements(userId, true);
     return awarded;
   } catch {}
   return 0;
@@ -683,10 +723,10 @@ async function sendFriendRequest(meId, targetId) {
 
 // async scrypt with bounded concurrency (C3: no event-loop freeze)
 let scryptActive = 0; const scryptWaiters = [];
-function scryptAsync(pw, salt) {
+function scryptAsync(pw, salt, keylen = 64) {
   return new Promise((resolve, reject) => {
     const go = () => { scryptActive++;
-      crypto.scrypt(pw, salt, 64, (e, h) => { scryptActive--;
+      crypto.scrypt(pw, salt, keylen, (e, h) => { scryptActive--;
         const n = scryptWaiters.shift(); if (n) n();
         e ? reject(e) : resolve(h); }); };
     if (scryptActive < 4) go();
@@ -706,7 +746,11 @@ async function verifyPassword(pw, salt, hash) { // M3: constant work even if use
   return !!hash && expected.length === h.length && crypto.timingSafeEqual(h, expected);
 }
 
-// rate limiting (C3): in-memory sliding buckets
+// rate limiting (C3): in-memory sliding buckets.
+// NOTE (multi-instance): buckets, settings/banned-words caches, achievement
+// throttles and the translation-cache salt are per-process. Running >1
+// instance multiplies effective limits and can serve stale settings; use a
+// single instance (current Render setup) or move these to Redis/DB first.
 const buckets = new Map();
 const MAX_BUCKETS = 10000;
 function rateLimit(key, limit, windowMs) {
@@ -724,6 +768,23 @@ function rateLimit(key, limit, windowMs) {
 setInterval(() => { const t = now();
   for (const [k, b] of buckets) if (t - b.start > 3600e3) buckets.delete(k);
 }, 600e3).unref();
+// Failure-only buckets (R7): peek/hit without counting successes.
+function bucketPeek(key, windowMs) {
+  const b = buckets.get(key);
+  if (!b || now() - b.start > windowMs) return 0;
+  return b.count;
+}
+function bucketHit(key, windowMs) {
+  const t = now(); let b = buckets.get(key);
+  if (!b || t - b.start > windowMs) {
+    if (!b && buckets.size >= MAX_BUCKETS) {
+      for (const [k, v] of buckets) if (t - v.start > 3600e3) buckets.delete(k);
+      while (buckets.size >= MAX_BUCKETS) buckets.delete(buckets.keys().next().value);
+    }
+    b = { start: t, count: 0 }; buckets.set(key, b);
+  }
+  return ++b.count;
+}
 // Only trust X-Forwarded-For behind a known proxy (TRUST_PROXY=1, e.g. Render);
 // then the LAST entry is the one our proxy appended (client-spoofed entries
 // come first). Otherwise use the socket address and ignore the header.
@@ -745,11 +806,12 @@ async function createSession(req, res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   await run('INSERT INTO sessions(token_hash,user_id,expires,created_at,last_seen) VALUES(?,?,?,?,?)',
     [sha(token), userId, now() + SESSION_MS, now(), now()]);
-  // cap concurrent sessions: keep only the newest MAX_SESSIONS_PER_USER
-  await run(`DELETE FROM sessions WHERE user_id=? AND token_hash NOT IN
-    (SELECT token_hash FROM sessions WHERE user_id=?
+  // Cap concurrent sessions: keep the just-created one plus the newest
+  // MAX-1 others (created_at ties must never evict the newest session).
+  await run(`DELETE FROM sessions WHERE user_id=? AND token_hash<>? AND token_hash NOT IN
+    (SELECT token_hash FROM sessions WHERE user_id=? AND token_hash<>?
      ORDER BY COALESCE(created_at,0) DESC, expires DESC LIMIT ?)`,
-    [userId, userId, MAX_SESSIONS_PER_USER]).catch(() => {});
+    [userId, sha(token), userId, sha(token), MAX_SESSIONS_PER_USER - 1]).catch(() => {});
   res.setHeader('Set-Cookie',
     `sudfa_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_MS / 1000}` +
     (isSecureReq(req) ? '; Secure' : ''));
@@ -857,11 +919,14 @@ function readBody(req, maxBytes = 64 * 1024) { // M11: size cap, invalid JSON, c
     if (ct && !ct.includes('application/json')) {
       const e = new Error('Content-Type يجب أن يكون application/json'); e.status = 415; return reject(e);
     }
-    let data = '', size = 0;
+    // R5: collect Buffers and decode UTF-8 ONCE, so a multi-byte (Arabic)
+    // character split across TCP chunks is never corrupted into U+FFFD.
+    const chunks = []; let size = 0;
     req.on('data', c => { size += c.length;
       if (size > maxBytes) { const e = new Error('الطلب كبير جداً'); e.status = 413; reject(e); req.destroy(); }
-      else data += c; });
+      else chunks.push(c); });
     req.on('end', () => {
+      const data = Buffer.concat(chunks).toString('utf8');
       if (!data) return resolve({});
       try {
         const v = JSON.parse(data);
@@ -902,17 +967,26 @@ const parseSince = raw => parsePageParam(raw, 0, MAX_ID);
 // Re-auth (step-up) for destructive super-admin actions (H2): the actor must
 // send body.confirm_password matching their own current password.
 async function confirmPasswordOk(req, res, actor, body) {
-  if (!rateLimit('confirm:' + actor.id + ':' + clientIp(req), 10, 15 * 60e3)) {
+  const supplied = String((body && body.confirm_password) || '');
+  if (!supplied) { // missing -> 401 prompt, does not burn the failure budget
+    sendJson(res, 401, { error: 'أدخل كلمة مرورك الحالية للتأكيد (confirm_password)',
+      confirmRequired: true });
+    return false;
+  }
+  // Failure-only limiting: legitimate repeated confirms never lock the admin.
+  const key = 'confirm-fail:' + actor.id + ':' + clientIp(req);
+  if (bucketPeek(key, 15 * 60e3) >= 10) {
     sendJson(res, 429, { error: 'محاولات تأكيد كثيرة، انتظر قليلاً' }); return false;
   }
-  const ok = await verifyPassword(String((body && body.confirm_password) || '').slice(0, 128),
-    actor.salt, actor.pass_hash);
+  const ok = await verifyPassword(supplied.slice(0, 256), actor.salt, actor.pass_hash);
   if (!ok) {
+    bucketHit(key, 15 * 60e3);
     await audit(actor.id, 'admin.confirm_failed', `ip=${ipTag(req)}`);
     sendJson(res, 401, { error: 'أدخل كلمة مرورك الحالية للتأكيد (confirm_password)',
       confirmRequired: true });
     return false;
   }
+  buckets.delete(key);
   return true;
 }
 // Central interaction guard (M3): blocks, global ban, friend-only chats.
@@ -972,14 +1046,18 @@ async function deleteUserCascade(targetId) { // C6: no orphans, atomic
     'DELETE FROM room_invites WHERE invitee_id=? OR inviter_id=?',
     'DELETE FROM room_messages WHERE sender_id=?',
     'DELETE FROM room_members WHERE user_id=?'])
+    // No .catch() inside the transaction: on PG a swallowed error leaves the
+    // tx aborted; let the whole cascade roll back instead.
     await run(sql, sql.includes('OR') && sql.includes('friendships') ? [targetId, targetId, targetId]
-      : sql.includes('OR') ? [targetId, targetId] : [targetId]).catch(() => {});
-  const ownedRooms = await q('SELECT id FROM rooms WHERE owner_id=?', [targetId]).catch(() => []);
+      : sql.includes('OR') ? [targetId, targetId] : [targetId]);
+  await run('DELETE FROM room_kicks WHERE user_id=?', [targetId]);
+  const ownedRooms = await q('SELECT id FROM rooms WHERE owner_id=?', [targetId]);
   for (const r of ownedRooms) {
-    await run('DELETE FROM room_messages WHERE room_id=?', [r.id]).catch(() => {});
-    await run('DELETE FROM room_members WHERE room_id=?', [r.id]).catch(() => {});
-    await run('DELETE FROM room_invites WHERE room_id=?', [r.id]).catch(() => {});
-    await run('DELETE FROM rooms WHERE id=?', [r.id]).catch(() => {});
+    await run('DELETE FROM room_messages WHERE room_id=?', [r.id]);
+    await run('DELETE FROM room_members WHERE room_id=?', [r.id]);
+    await run('DELETE FROM room_invites WHERE room_id=?', [r.id]);
+    await run('DELETE FROM room_kicks WHERE room_id=?', [r.id]);
+    await run('DELETE FROM rooms WHERE id=?', [r.id]);
   }
   await run('DELETE FROM sessions WHERE user_id=?', [targetId]);
   await run('DELETE FROM queue WHERE user_id=?', [targetId]);
@@ -989,19 +1067,19 @@ async function deleteUserCascade(targetId) { // C6: no orphans, atomic
 }
 
 // encrypted backup helpers (C8)
-function encryptBackup(plain, passphrase) {
+async function encryptBackup(plain, passphrase) {
   const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
-  const key = crypto.scryptSync(passphrase, salt, 32);
+  const key = await scryptAsync(passphrase, salt, 32); // async: no loop block
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   return JSON.stringify({ format: 'sudfa-backup-encrypted-v1',
     salt: salt.toString('base64'), iv: iv.toString('base64'),
     tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') });
 }
-function decryptBackup(payload, passphrase) {
+async function decryptBackup(payload, passphrase) {
   const o = JSON.parse(payload);
   if (o.format !== 'sudfa-backup-encrypted-v1') throw new Error('صيغة نسخة غير مدعومة');
-  const key = crypto.scryptSync(passphrase, Buffer.from(o.salt, 'base64'), 32);
+  const key = await scryptAsync(passphrase, Buffer.from(o.salt, 'base64'), 32);
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(o.iv, 'base64'));
   decipher.setAuthTag(Buffer.from(o.tag, 'base64'));
   return Buffer.concat([decipher.update(Buffer.from(o.data, 'base64')), decipher.final()]).toString('utf8');
@@ -1056,7 +1134,9 @@ async function handle(req, res) {
     try { await one('SELECT 1 AS ok'); }
     catch { return sendJson(res, 503, { ok: false, db: 'down' }); }
     return sendJson(res, 200, { ok: true, app: 'sudfa', db: isPG ? 'postgres' : 'sqlite',
-      persistent: isPG });
+      persistent: isPG, unique_indexes_ok: uniqueIndexStatus.ok,
+      degraded: !uniqueIndexStatus.ok,
+      ...(uniqueIndexStatus.ok ? {} : { missing_unique_indexes: uniqueIndexStatus.missing }) });
   }
   if (p === '/api/config') return sendJson(res, 200, {
     siteName: getSetting('site_name', 'صدفة'),
@@ -1096,12 +1176,16 @@ async function handle(req, res) {
       return sendJson(res, 400, { error: 'اسم المستخدم غير مسموح' });
     // Reserved names (incl. the Super Admin name) + generic duplicate error:
     // never reveal whether the username or the email is the taken one.
-    const reserved = [SUPER_ADMIN_USERNAME.toLowerCase(), 'admin', 'super_admin', 'sudfa', 'support'];
+    const reserved = [SUPER_ADMIN_USERNAME.toLowerCase(), 'admin', 'super_admin', 'sudfa',
+      'support', 'administrator', 'system', 'root', 'moderator', 'official', 'mod',
+      'superadmin', 'admin1', 'sudfa_admin', 'sudfa_support'];
+    // Hash BEFORE existence/reserved checks so response timing does not
+    // enumerate which usernames/emails are taken (same scrypt work either way).
+    const { salt, hash } = await hashPassword(password);
     if (reserved.includes(username.toLowerCase()) ||
         await one('SELECT id FROM users WHERE LOWER(username)=LOWER(?)', [username]) ||
         (email && await one('SELECT id FROM users WHERE LOWER(email)=?', [email])))
       return sendJson(res, 409, { error: 'اسم المستخدم أو البريد مستخدم' });
-    const { salt, hash } = await hashPassword(password);
     let info;
     try {
       info = await run(
@@ -1115,7 +1199,9 @@ async function handle(req, res) {
       await run('UPDATE users SET language=? WHERE id=?', [b.language, info.lastInsertRowid]);
     if (Array.isArray(b.interests))
       await run('UPDATE users SET interests=? WHERE id=?',
-        [JSON.stringify(b.interests.map(String).slice(0, 10)), info.lastInsertRowid]);
+        [JSON.stringify([...new Set(b.interests.slice(0, 50)
+          .map(x => String(x).trim().slice(0, 30))
+          .filter(x => x && !applyBannedWords(x).hit))].slice(0, 10)), info.lastInsertRowid]);
     const u = await one('SELECT * FROM users WHERE id=?', [info.lastInsertRowid]);
     await awardDaily(u);
     await audit(u.id, 'user.register', `${username} ip=${ipTag(req)}`);
@@ -1126,29 +1212,43 @@ async function handle(req, res) {
     const b = await readBody(req);
     const username = String(b.username || '').trim().slice(0, 64);
     const acct = username.toLowerCase();
-    if (!rateLimit('login:' + clientIp(req) + ':' + acct, 10, 15 * 60e3) ||
-        !rateLimit('login-acct:' + acct, 20, 15 * 60e3) ||
-        !rateLimit('login-ip:' + clientIp(req), 60, 15 * 60e3) ||
-        !rateLimit('login-global', 600, 15 * 60e3)) {
+    // R7 failure-only limiting: successes never count, and account-wide /
+    // global failure volume can only DELAY (never hard-lock) a login, so an
+    // attacker cannot lock a victim out of their own account. Hard 429 only
+    // for the attacking IP+account pair (10 fails/15m) or IP (60 fails/15m).
+    const ipAcctKey = 'login-fail:' + clientIp(req) + ':' + acct;
+    const acctKey = 'login-fail-acct:' + acct;
+    const ipKey = 'login-fail-ip:' + clientIp(req);
+    if (bucketPeek(ipAcctKey, 15 * 60e3) >= 10 || bucketPeek(ipKey, 15 * 60e3) >= 60) {
       await audit(null, 'user.login.rate_limited', `${username} ip=${ipTag(req)}`);
       return sendJson(res, 429, { error: 'محاولات دخول كثيرة، انتظر قليلاً' });
     }
+    const acctFails = bucketPeek(acctKey, 15 * 60e3);
+    const globalFails = bucketPeek('login-fail-global', 15 * 60e3);
+    if (acctFails > 20 || globalFails > 600) // delay only; password still checked
+      await new Promise(r => setTimeout(r, 250));
     const u = await one('SELECT * FROM users WHERE LOWER(username)=LOWER(?)', [username]);
-    const ok = await verifyPassword(String(b.password || '').slice(0, 128),
+    // 256 cap: a Super Admin env password may legitimately exceed 128 chars.
+    // verifyPassword does dummy scrypt work when the user/hash is missing,
+    // so timing does not enumerate accounts.
+    const ok = await verifyPassword(String(b.password || '').slice(0, 256),
       u && u.salt, u && u.pass_hash);
     if (!u || !ok) {
-      // progressive delay keyed by account+IP (capped buckets via rateLimit map)
-      const failKey = 'login-fails:' + clientIp(req) + ':' + acct;
-      let fb = buckets.get(failKey);
-      if (!fb || now() - fb.start > 15 * 60e3) { fb = { start: now(), count: 0 };
-        if (buckets.size < MAX_BUCKETS || buckets.has(failKey)) buckets.set(failKey, fb); }
-      fb.count++;
-      if (fb.count > 2)
-        await new Promise(r => setTimeout(r, Math.min(1000, 50 * 2 ** (fb.count - 3))));
+      const fails = bucketHit(ipAcctKey, 15 * 60e3);
+      bucketHit(acctKey, 15 * 60e3);
+      bucketHit(ipKey, 15 * 60e3);
+      bucketHit('login-fail-global', 15 * 60e3);
+      if (fails > 2) // progressive delay for the failing IP+account pair
+        await new Promise(r => setTimeout(r, Math.min(1000, 50 * 2 ** (fails - 3))));
       await audit(u ? u.id : null, 'user.login.failed', `${username} ip=${ipTag(req)}`); // M13
+      if (fails >= 10)
+        return sendJson(res, 429, { error: 'محاولات دخول كثيرة، انتظر قليلاً' });
       return sendJson(res, 401, { error: 'بيانات الدخول غير صحيحة' });
     }
-    buckets.delete('login-fails:' + clientIp(req) + ':' + acct);
+    // Success resets the account buckets (victim is never punished for
+    // an attacker's failures once they prove the password).
+    buckets.delete(ipAcctKey);
+    buckets.delete(acctKey);
     if (isBannedUser(u)) return sendJson(res, 403, { error: 'الحساب محظور', banned: true,
       banned_until: Number(u.banned_until || 0) });
     await run('UPDATE users SET last_seen=? WHERE id=?', [now(), u.id]);
@@ -1243,7 +1343,9 @@ async function handle(req, res) {
     }
     if (b.interests !== undefined) {
       if (!Array.isArray(b.interests)) return sendJson(res, 400, { error: 'الاهتمامات يجب أن تكون قائمة' });
-      const list = [...new Set(b.interests.map(x => String(x).trim().slice(0, 30)).filter(Boolean))].slice(0, 10);
+      const list = [...new Set(b.interests.slice(0, 50)
+        .map(x => String(x).trim().slice(0, 30))
+        .filter(x => x && !applyBannedWords(x).hit))].slice(0, 10);
       set('interests', JSON.stringify(list));
     }
     if (b.avatar_color !== undefined) {
@@ -1299,7 +1401,7 @@ async function handle(req, res) {
       .map(u => profileView(u)) });
   }
   if (p === '/api/achievements' && method === 'GET') {
-    await checkAchievements(user.id);
+    await checkAchievements(user.id, true);
     const fresh = await one('SELECT xp FROM users WHERE id=?', [user.id]);
     return sendJson(res, 200, { achievements: await achievementsOf(user.id),
       badges: BADGES, xp: Number(fresh.xp || 0), level: levelFromXp(fresh.xp) });
@@ -1386,18 +1488,21 @@ async function handle(req, res) {
     const source = detect(text);
     const privacyNote = 'يُرسل النص إلى خدمة ترجمة خارجية مجانية (MyMemory) لترجمته؛ لا ترسل معلومات حساسة.';
     if (source === target)
-      return sendJson(res, 200, { translatedText: text, source, target, cached: false, privacyNote });
-    const hash = sha(source + '|' + text);
+      return sendJson(res, 200, { translatedText: text, source, target, privacyNote });
+    // Salted (HMAC) cache key: a leaked DB cannot be dictionary-attacked to
+    // recover which texts were translated. Never reveal cache hits.
+    const hash = crypto.createHmac('sha256',
+      process.env.TRANSLATION_CACHE_SECRET || IP_TAG_KEY)
+      .update(source + '|' + text).digest('hex');
     const cached = await one('SELECT text,created_at FROM translations WHERE hash=? AND target=?',
       [hash, target]);
     if (cached && now() - (cached.created_at || 0) < 7 * 86400e3)
-      return sendJson(res, 200, { translatedText: cached.text, source, target,
-        cached: true, privacyNote });
+      return sendJson(res, 200, { translatedText: cached.text, source, target, privacyNote });
     try {
       if (process.env.TRANSLATE_DISABLED === '1') throw new Error('disabled');
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 5000); // covers body read too
-      let raw = '';
+      const rawChunks = []; // R5: decode once, never per-chunk
       try {
         const apiUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) +
           '&langpair=' + encodeURIComponent(source + '|' + target);
@@ -1410,10 +1515,10 @@ async function handle(req, res) {
           if (done) break;
           size += value.length;
           if (size > 64 * 1024) { ctrl.abort(); throw new Error('provider response too large'); }
-          raw += Buffer.from(value).toString('utf8');
+          rawChunks.push(Buffer.from(value));
         }
       } finally { clearTimeout(timer); }
-      const data = JSON.parse(raw);
+      const data = JSON.parse(Buffer.concat(rawChunks).toString('utf8'));
       const translated = data && data.responseData && data.responseData.translatedText;
       // Never cache provider errors/quota messages as if they were translations.
       if (!translated || Number(data.responseStatus) !== 200 ||
@@ -1423,8 +1528,7 @@ async function handle(req, res) {
         ON CONFLICT(hash,target) DO UPDATE SET text=?,created_at=?`,
         [hash, target, String(translated).slice(0, 2000), now(),
          String(translated).slice(0, 2000), now()]);
-      return sendJson(res, 200, { translatedText: translated, source, target,
-        cached: false, privacyNote });
+      return sendJson(res, 200, { translatedText: translated, source, target, privacyNote });
     } catch {
       return sendJson(res, 200, { error: 'تعذّرت الترجمة حالياً، جرّب لاحقاً',
         fallback: true, translatedText: null, original: text, source, target, privacyNote });
@@ -1446,19 +1550,31 @@ async function handle(req, res) {
   }
 
   // ----- Friends -----
-  const friendRowView = async (f) => {
+  const friendRowView = (f, o) => {
     const otherId = f.requester_id === user.id ? f.addressee_id : f.requester_id;
-    const o = await one('SELECT * FROM users WHERE id=?', [otherId]);
     return { id: f.id, friendship_id: f.id, status: f.status,
       initiator_id: f.initiator_id, created_at: f.created_at, updated_at: f.updated_at,
       user: o ? profileView(o) : { id: otherId, username: 'مستخدم محذوف' } };
   };
+  const friendViewOf = async (f) => { // single-row convenience
+    const otherId = f.requester_id === user.id ? f.addressee_id : f.requester_id;
+    return friendRowView(f, await one('SELECT * FROM users WHERE id=?', [otherId]));
+  };
   if (p === '/api/friends' && method === 'GET') {
     const rows = await q(`SELECT * FROM friendships
       WHERE requester_id=? OR addressee_id=? ORDER BY updated_at DESC`, [user.id, user.id]);
+    // Batch-fetch all counterpart users in ONE query (was N+1).
+    const otherIds = [...new Set(rows.map(f =>
+      f.requester_id === user.id ? f.addressee_id : f.requester_id))];
+    const byId = new Map();
+    if (otherIds.length)
+      for (const o of await q(
+        `SELECT * FROM users WHERE id IN (${otherIds.map(() => '?').join(',')})`, otherIds))
+        byId.set(o.id, o);
     const friends = [], incoming = [], outgoing = [];
     for (const f of rows) {
-      const view = await friendRowView(f);
+      const view = friendRowView(f,
+        byId.get(f.requester_id === user.id ? f.addressee_id : f.requester_id));
       if (f.status === 'accepted') friends.push(view);
       else if (f.initiator_id === user.id) outgoing.push(view);
       else incoming.push(view);
@@ -1475,7 +1591,7 @@ async function handle(req, res) {
     const r = await sendFriendRequest(user.id, targetId);
     if (r.error) return sendJson(res, r.status, { error: r.error });
     return sendJson(res, r.status, { ok: true, accepted: !!r.accepted, mutual: !!r.mutual,
-      friendship: await friendRowView(r.friendship) });
+      friendship: await friendViewOf(r.friendship) });
   }
   const friendAction = p.match(/^\/api\/friends\/(\d+)\/(accept|reject|cancel|chat)$/);
   if (friendAction && (method === 'POST' || (friendAction[2] === 'chat' && method === 'GET'))) {
@@ -1533,7 +1649,7 @@ async function handle(req, res) {
       await notify(f.initiator_id, 'friend_accept', 'طلب صداقة مقبول',
         user.username + ' قبل طلب صداقتك', { userId: user.id });
       const fresh = await one('SELECT * FROM friendships WHERE id=?', [f.id]);
-      return sendJson(res, 200, { ok: true, accepted: true, friendship: await friendRowView(fresh) });
+      return sendJson(res, 200, { ok: true, accepted: true, friendship: await friendViewOf(fresh) });
     }
     if (act === 'reject' && f.initiator_id === user.id)
       return sendJson(res, 403, { error: 'استخدم الإلغاء لطلبك أنت' });
@@ -1580,8 +1696,26 @@ async function handle(req, res) {
         hasPerm(user, 'rooms.manage')) &&
       (!qq || (r.name + ' ' + (r.topic || '')).toLowerCase().includes(qq.toLowerCase())) &&
       (!country || r.country === country) && (!language || r.language === language));
-    const rooms = [];
-    for (const r of rows.slice(0, 100)) rooms.push(await roomView(r));
+    // Batch member counts + my membership in 2 queries (was 2 per room).
+    const pageRows = rows.slice(0, 100);
+    const counts = new Map(), mineByRoom = new Map();
+    if (pageRows.length) {
+      const ids = pageRows.map(r => r.id), ph = ids.map(() => '?').join(',');
+      for (const c of await q(`SELECT room_id,COUNT(*) c FROM room_members
+        WHERE banned=0 AND room_id IN (${ph}) GROUP BY room_id`, ids))
+        counts.set(c.room_id, Number(c.c));
+      for (const m of await q(`SELECT room_id,role,banned FROM room_members
+        WHERE user_id=? AND room_id IN (${ph})`, [user.id, ...ids]))
+        mineByRoom.set(m.room_id, m);
+    }
+    const rooms = pageRows.map(room => {
+      const mine = mineByRoom.get(room.id);
+      return { id: room.id, name: room.name, topic: room.topic || '', country: room.country || '',
+        language: room.language || 'ar', max_members: room.max_members,
+        is_private: !!room.is_private, owner_id: room.owner_id, created_at: room.created_at,
+        member_count: counts.get(room.id) || 0, is_member: !!(mine && !mine.banned),
+        my_role: mine && !mine.banned ? mine.role : null, banned: !!(mine && mine.banned) };
+    });
     return sendJson(res, 200, { rooms });
   }
   if (p === '/api/rooms' && method === 'POST') {
@@ -1641,10 +1775,13 @@ async function handle(req, res) {
     if (!action && method === 'DELETE') {
       if (room.owner_id !== user.id && !hasPerm(user, 'rooms.manage'))
         return sendJson(res, 403, { error: 'صاحب الغرفة فقط يمكنه حذفها' });
-      await run('DELETE FROM room_messages WHERE room_id=?', [room.id]);
-      await run('DELETE FROM room_members WHERE room_id=?', [room.id]);
-      await run('DELETE FROM room_invites WHERE room_id=?', [room.id]);
-      await run('DELETE FROM rooms WHERE id=?', [room.id]);
+      await withTransaction(async () => { // atomic room delete
+        await run('DELETE FROM room_messages WHERE room_id=?', [room.id]);
+        await run('DELETE FROM room_members WHERE room_id=?', [room.id]);
+        await run('DELETE FROM room_invites WHERE room_id=?', [room.id]);
+        await run('DELETE FROM room_kicks WHERE room_id=?', [room.id]);
+        await run('DELETE FROM rooms WHERE id=?', [room.id]);
+      });
       return sendJson(res, 200, { ok: true });
     }
     if (action === '/join' && method === 'POST') {
@@ -1704,9 +1841,12 @@ async function handle(req, res) {
             [room.id, next.user_id]);
           await notify(next.user_id, 'room_owner', 'أصبحت صاحب الغرفة', room.name, { roomId: room.id });
         } else {
-          await run('DELETE FROM room_messages WHERE room_id=?', [room.id]);
-          await run('DELETE FROM room_invites WHERE room_id=?', [room.id]);
-          await run('DELETE FROM rooms WHERE id=?', [room.id]);
+          await withTransaction(async () => {
+            await run('DELETE FROM room_messages WHERE room_id=?', [room.id]);
+            await run('DELETE FROM room_invites WHERE room_id=?', [room.id]);
+            await run('DELETE FROM room_kicks WHERE room_id=?', [room.id]);
+            await run('DELETE FROM rooms WHERE id=?', [room.id]);
+          });
         }
       }
       return sendJson(res, 200, { ok: true });
@@ -1753,10 +1893,20 @@ async function handle(req, res) {
         AND body=? AND created_at>? ORDER BY id DESC LIMIT 1`,
         [room.id, user.id, filtered.body, now() - 2500]);
       if (recent) return sendJson(res, 200, { deduped: true, message: recent });
+      // R8: re-check membership inside the insert transaction (room row lock
+      // on PG serializes vs kick/ban/delete; SQLite tx is serialized), so a
+      // kick/ban landing after the pre-check cannot be raced past.
       let info;
       try {
-        info = await run(`INSERT INTO room_messages(room_id,sender_id,body,client_msg_id,kind,created_at)
-          VALUES(?,?,?,?,'text',?)`, [room.id, user.id, filtered.body, clientMsgId, now()]);
+        info = await withTransaction(async () => {
+          const freshRoom = await one(
+            `SELECT id FROM rooms WHERE id=?${isPG ? ' FOR UPDATE' : ''}`, [room.id]);
+          if (!freshRoom) return { gone: true };
+          const freshMine = await roomMember(room.id, user.id);
+          if (!freshMine || freshMine.banned) return { forbidden: true };
+          return run(`INSERT INTO room_messages(room_id,sender_id,body,client_msg_id,kind,created_at)
+            VALUES(?,?,?,?,'text',?)`, [room.id, user.id, filtered.body, clientMsgId, now()]);
+        });
       } catch (e) {
         if (isUniqueViolation(e) && clientMsgId) {
           const dup = await one('SELECT * FROM room_messages WHERE sender_id=? AND client_msg_id=?',
@@ -1765,6 +1915,8 @@ async function handle(req, res) {
         }
         throw e;
       }
+      if (info.gone) return sendJson(res, 404, { error: 'الغرفة غير موجودة' });
+      if (info.forbidden) return sendJson(res, 403, { error: 'انضم للغرفة أولاً' });
       return sendJson(res, 201, { message: { id: info.lastInsertRowid, room_id: room.id,
         sender_id: user.id, body: filtered.body, client_msg_id: clientMsgId,
         kind: 'text', created_at: now(), username: user.username } });
@@ -1776,28 +1928,42 @@ async function handle(req, res) {
       const targetId = Number(b.userId ?? b.user_id);
       if (!validId(targetId)) return sendJson(res, 400, { error: 'userId مطلوب' });
       if (targetId === room.owner_id) return sendJson(res, 403, { error: 'لا يمكن طرد صاحب الغرفة' });
+      const targetUser = await one('SELECT id,role FROM users WHERE id=?', [targetId]);
+      if (!targetUser) return sendJson(res, 404, { error: 'المستخدم غير موجود' }); // was 500 on FK
       const target = await roomMember(room.id, targetId);
       // ban/unban may target a non-member (e.g. just kicked, in cooldown)
       if (action === '/kick' && !target) return sendJson(res, 404, { error: 'العضو غير موجود' });
       if (mine && mine.role === 'mod' && target && target.role !== 'member')
         return sendJson(res, 403, { error: 'المشرف لا يطرد مشرفاً أو صاحب الغرفة' });
-      if (action === '/kick') {
-        await run('DELETE FROM room_members WHERE room_id=? AND user_id=?', [room.id, targetId]);
-        await run(`INSERT INTO room_kicks(room_id,user_id,kicked_at) VALUES(?,?,?)
-          ON CONFLICT(room_id,user_id) DO UPDATE SET kicked_at=?`,
-          [room.id, targetId, now(), now()]).catch(() => {});
+      // R2 hierarchy: kick/ban can never target a platform rank >= the
+      // actor's (incl. Super Admin), whoever owns the room. Ordinary members
+      // (rank user) remain moderatable by the room owner/mod as before.
+      const RANK = { super_admin: 4, admin: 3, moderator: 2, user: 1 };
+      if (action !== '/unban' && (RANK[targetUser.role] || 1) > 1 &&
+          (RANK[targetUser.role] || 1) >= (RANK[user.role] || 1))
+        return sendJson(res, 403, { error: 'لا يمكن طرد أو حظر مستخدم برتبة مساوية أو أعلى' });
+      await withTransaction(async () => {
+        if (isPG) await one('SELECT id FROM rooms WHERE id=? FOR UPDATE', [room.id]);
+        if (action === '/kick') {
+          await run('DELETE FROM room_members WHERE room_id=? AND user_id=?', [room.id, targetId]);
+          await run(`INSERT INTO room_kicks(room_id,user_id,kicked_at) VALUES(?,?,?)
+            ON CONFLICT(room_id,user_id) DO UPDATE SET kicked_at=?`,
+            [room.id, targetId, now(), now()]);
+        } else if (action === '/ban') {
+          await run(`INSERT INTO room_members(room_id,user_id,role,joined_at,banned)
+            VALUES(?,?,'member',?,1) ON CONFLICT(room_id,user_id) DO UPDATE SET banned=1,role='member'`,
+            [room.id, targetId, now()]);
+        } else {
+          await run('DELETE FROM room_members WHERE room_id=? AND user_id=? AND banned=1',
+            [room.id, targetId]);
+          await run('DELETE FROM room_kicks WHERE room_id=? AND user_id=?',
+            [room.id, targetId]);
+        }
+      });
+      if (action === '/kick')
         await notify(targetId, 'room_kick', 'تمت إزالتك من غرفة', room.name, { roomId: room.id });
-      } else if (action === '/ban') {
-        await run(`INSERT INTO room_members(room_id,user_id,role,joined_at,banned)
-          VALUES(?,?,'member',?,1) ON CONFLICT(room_id,user_id) DO UPDATE SET banned=1,role='member'`,
-          [room.id, targetId, now()]);
+      else if (action === '/ban')
         await notify(targetId, 'room_ban', 'تم حظرك من غرفة', room.name, { roomId: room.id });
-      } else {
-        await run('DELETE FROM room_members WHERE room_id=? AND user_id=? AND banned=1',
-          [room.id, targetId]);
-        await run('DELETE FROM room_kicks WHERE room_id=? AND user_id=?',
-          [room.id, targetId]).catch(() => {});
-      }
       await audit(user.id, 'room.' + action.slice(1), `room=${room.id} target=${targetId}`);
       return sendJson(res, 200, { ok: true });
     }
@@ -1907,6 +2073,12 @@ async function handle(req, res) {
       // Atomic claim: exactly one matcher can delete the waiting queue row,
       // and neither side may already have an active random conversation.
       const conv = await withTransaction(async () => {
+        // R3: lock BOTH user rows in fixed (id) order before claim/busy-check/
+        // insert. A concurrent match involving either user blocks on the lock
+        // and then sees the active conversation, so no user can land in two
+        // active random chats (PG READ COMMITTED). SQLite tx is serialized.
+        if (isPG) await q('SELECT id FROM users WHERE id IN (?,?) ORDER BY id FOR UPDATE',
+          [user.id, waiting.user_id]);
         const claimed = await run('DELETE FROM queue WHERE user_id=?', [waiting.user_id]);
         if (claimed.changes === 0) return null; // another request claimed them
         await run('DELETE FROM queue WHERE user_id=?', [user.id]);
@@ -1958,7 +2130,11 @@ async function handle(req, res) {
     return sendJson(res, 200, { matched: false, waiting: true, state: 'WAITING' });
   }
   if (p === '/api/match/status') {
-    await run('UPDATE queue SET last_seen=? WHERE user_id=?', [now(), user.id]); // heartbeat
+    if (!rateLimit('match-status:' + user.id, 180, 60e3))
+      return sendJson(res, 429, { error: 'طلبات كثيرة، انتظر قليلاً' });
+    // Heartbeat write only when stale (>10s): polling must not write per hit.
+    await run('UPDATE queue SET last_seen=? WHERE user_id=? AND last_seen<?',
+      [now(), user.id, now() - 10e3]);
     if (now() - (user.last_seen || 0) > 30e3)
       await run('UPDATE users SET last_seen=? WHERE id=?', [now(), user.id]);
     let active = await activeConv();
@@ -2044,6 +2220,12 @@ async function handle(req, res) {
         typing: !!(typing && typing.typing_until > now()) });
     }
     if (action === '/typing' && method === 'POST') {
+      if (!rateLimit('typing:' + user.id, 90, 60e3))
+        return sendJson(res, 429, { error: 'طلبات كثيرة، انتظر قليلاً' });
+      if (conv.status !== 'active')
+        return sendJson(res, 400, { error: 'المحادثة منتهية', ended: true });
+      const tGuard = await interactionGuard(user.id, otherId, conv);
+      if (tGuard) return sendJson(res, tGuard.status, { error: tGuard.error });
       await run(`INSERT INTO conv_reads(conv_id,user_id,typing_until) VALUES(?,?,?)
         ON CONFLICT(conv_id,user_id) DO UPDATE SET typing_until=?`,
         [conv.id, user.id, now() + 4000, now() + 4000]);
@@ -2084,12 +2266,26 @@ async function handle(req, res) {
         if (!parent) return sendJson(res, 400, { error: 'الرسالة المُرد عليها غير موجودة' });
         replyTo = parent.id;
       }
+      // R8: insert inside a transaction that locks the conversation row
+      // (PG FOR UPDATE; SQLite serialized) and RE-CHECKS state + interaction
+      // guard at write time, so end/block/unfriend racing the pre-checks
+      // above cannot be slipped past.
       let info;
       try {
-        info = await run(
-          `INSERT INTO messages(conv_id,sender_id,body,kind,client_msg_id,reply_to_id,created_at)
-           VALUES(?,?,?,'text',?,?,?)`,
-          [conv.id, user.id, body, clientMsgId, replyTo, now()]);
+        info = await withTransaction(async () => {
+          const fresh = await one(
+            `SELECT * FROM conversations WHERE id=?${isPG ? ' FOR UPDATE' : ''}`, [conv.id]);
+          if (!fresh || fresh.status !== 'active')
+            return { ended: true, reason: fresh ? (fresh.end_reason || 'ended') : 'ended' };
+          const g2 = await interactionGuard(user.id, otherId, fresh);
+          if (g2) return { guard: g2 };
+          const ins = await run(
+            `INSERT INTO messages(conv_id,sender_id,body,kind,client_msg_id,reply_to_id,created_at)
+             VALUES(?,?,?,'text',?,?,?)`,
+            [conv.id, user.id, body, clientMsgId, replyTo, now()]);
+          await run('UPDATE conversations SET last_activity=? WHERE id=?', [now(), conv.id]);
+          return ins;
+        });
       } catch (e) {
         if (isUniqueViolation(e) && clientMsgId) {
           const dup = await one('SELECT * FROM messages WHERE sender_id=? AND client_msg_id=?',
@@ -2098,7 +2294,9 @@ async function handle(req, res) {
         }
         throw e;
       }
-      await run('UPDATE conversations SET last_activity=? WHERE id=?', [now(), conv.id]);
+      if (info.ended)
+        return sendJson(res, 400, { error: 'المحادثة منتهية', ended: true, reason: info.reason });
+      if (info.guard) return sendJson(res, info.guard.status, { error: info.guard.error });
       const sentCount = Number((await one(
         'SELECT COUNT(*) c FROM messages WHERE sender_id=?', [user.id])).c);
       if (sentCount === 1) await awardXp(user.id, 'message', 'first', 5);
@@ -2140,10 +2338,20 @@ async function handle(req, res) {
       }
       if (!pick) return sendJson(res, 404, { error: 'لا توجد أسئلة متاحة' });
       const text = user.language === 'en' ? pick.text_en : pick.text_ar;
-      const info = await run(
-        `INSERT INTO messages(conv_id,sender_id,body,kind,created_at)
-         VALUES(?,?,?,'system',?)`, [conv.id, user.id, '🧊 ' + text, now()]);
-      await run('UPDATE conversations SET last_activity=? WHERE id=?', [now(), conv.id]);
+      const info = await withTransaction(async () => { // R8 re-check at insert
+        const fresh = await one(
+          `SELECT * FROM conversations WHERE id=?${isPG ? ' FOR UPDATE' : ''}`, [conv.id]);
+        if (!fresh || fresh.status !== 'active') return { ended: true };
+        const g2 = await interactionGuard(user.id, otherId, fresh);
+        if (g2) return { guard: g2 };
+        const ins = await run(
+          `INSERT INTO messages(conv_id,sender_id,body,kind,created_at)
+           VALUES(?,?,?,'system',?)`, [conv.id, user.id, '🧊 ' + text, now()]);
+        await run('UPDATE conversations SET last_activity=? WHERE id=?', [now(), conv.id]);
+        return ins;
+      });
+      if (info.ended) return sendJson(res, 400, { error: 'المحادثة منتهية', ended: true });
+      if (info.guard) return sendJson(res, info.guard.status, { error: info.guard.error });
       return sendJson(res, 201, { ok: true,
         icebreaker: { id: pick.id, category: pick.category,
           text_ar: pick.text_ar, text_en: pick.text_en, text },
@@ -2181,7 +2389,8 @@ async function handle(req, res) {
       if (ins.changes === 0) // already blocked: no repeated side effects on victim
         return sendJson(res, 200, { ok: true, alreadyBlocked: true });
       await endConversation(conv, user.id, 'blocked');
-      await run('DELETE FROM queue WHERE user_id IN (?,?)', [user.id, otherId]);
+      // Only the blocker leaves the queue; the victim keeps waiting.
+      await run('DELETE FROM queue WHERE user_id=?', [user.id]);
       const lo = Math.min(user.id, otherId), hi = Math.max(user.id, otherId);
       await run('DELETE FROM friendships WHERE requester_id=? AND addressee_id=?', [lo, hi]);
       await audit(user.id, 'user.block', `blocked=${otherId}`);
@@ -2288,6 +2497,10 @@ async function handle(req, res) {
       }
       if (act === 'ban' || act === 'permanent-ban' || act === 'unban') {
         if (!need('users.ban')) return deny();
+        if (act !== 'unban') { // R2: permanent ban needs step-up re-auth
+          const b = await readBody(req).catch(() => ({}));
+          if (!await confirmPasswordOk(req, res, user, b)) return;
+        }
         if (act === 'unban')
           await run('UPDATE users SET banned=0,banned_until=0 WHERE id=?', [target.id]);
         else {
@@ -2363,6 +2576,12 @@ async function handle(req, res) {
     if (p === '/api/admin/settings' && method === 'POST') {
       if (!need('settings.manage')) return deny();
       const b = await readBody(req);
+      // R2: toggling maintenance (either direction) needs step-up re-auth,
+      // checked BEFORE any setting in this request is applied.
+      if (b.maintenance !== undefined &&
+          (b.maintenance === '1' || b.maintenance === true ? '1' : '0') !==
+            getSetting('maintenance', '0') &&
+          !await confirmPasswordOk(req, res, user, b)) return;
       if (b.site_name !== undefined)
         await setSetting('site_name', applyBannedWords(String(b.site_name).slice(0, 60)).body || 'صدفة');
       if (b.announcement !== undefined)
@@ -2452,8 +2671,8 @@ async function handle(req, res) {
         if (!cur) return sendJson(res, 404, { error: 'السؤال غير موجود' });
         await run('UPDATE icebreakers SET category=?,text_ar=?,text_en=?,enabled=? WHERE id=?',
           [ICEBREAKER_CATEGORIES.includes(b.category) ? b.category : cur.category,
-           String(b.text_ar ?? cur.text_ar).slice(0, 300),
-           String(b.text_en ?? cur.text_en).slice(0, 300),
+           applyBannedWords(String(b.text_ar ?? cur.text_ar).slice(0, 300)).body,
+           applyBannedWords(String(b.text_en ?? cur.text_en).slice(0, 300)).body,
            b.enabled === undefined ? cur.enabled : (b.enabled ? 1 : 0), id]);
       }
       await audit(user.id, 'admin.icebreaker.' + ibAction[2], String(id));
@@ -2472,33 +2691,48 @@ async function handle(req, res) {
     const adminRoomAction = p.match(/^\/api\/admin\/rooms\/(\d+)\/delete$/);
     if (adminRoomAction && method === 'POST') {
       if (!need('rooms.manage')) return deny();
+      const b = await readBody(req).catch(() => ({}));
+      if (!await confirmPasswordOk(req, res, user, b)) return; // R2 step-up
       const id = Number(adminRoomAction[1]);
       if (!await one('SELECT id FROM rooms WHERE id=?', [id]))
         return sendJson(res, 404, { error: 'الغرفة غير موجودة' });
-      await run('DELETE FROM room_messages WHERE room_id=?', [id]);
-      await run('DELETE FROM room_members WHERE room_id=?', [id]);
-      await run('DELETE FROM room_invites WHERE room_id=?', [id]);
-      await run('DELETE FROM rooms WHERE id=?', [id]);
+      await withTransaction(async () => { // atomic
+        await run('DELETE FROM room_messages WHERE room_id=?', [id]);
+        await run('DELETE FROM room_members WHERE room_id=?', [id]);
+        await run('DELETE FROM room_invites WHERE room_id=?', [id]);
+        await run('DELETE FROM room_kicks WHERE room_id=?', [id]);
+        await run('DELETE FROM rooms WHERE id=?', [id]);
+      });
       await audit(user.id, 'admin.room.delete', String(id));
       return sendJson(res, 200, { ok: true });
     }
     if (p === '/api/admin/broadcast' && method === 'POST') {
       if (!need('notifications.send')) return deny();
+      const b = await readBody(req);
+      if (!await confirmPasswordOk(req, res, user, b)) return; // R2 step-up
       if (!rateLimit('broadcast:' + user.id, 10, 3600e3))
         return sendJson(res, 429, { error: 'بث كثير، انتظر لاحقاً' });
-      const b = await readBody(req);
       const title = applyBannedWords(String(b.title || '').trim().slice(0, 160)).body;
       const body = applyBannedWords(String(b.body || '').trim().slice(0, 400)).body;
       if (!title) return sendJson(res, 400, { error: 'العنوان مطلوب' });
-      const targets = await q('SELECT id FROM users WHERE banned=0');
+      // Batch insert honoring notification prefs (was ~4 queries per user).
+      const targets = (await q(
+        'SELECT id,notif_prefs FROM users WHERE banned=0 AND COALESCE(banned_until,0)<=?',
+        [now()])).filter(t => {
+          const prefs = parseJson(t.notif_prefs, {});
+          return prefs.all !== false && prefs.announcement !== false;
+        });
       let sent = 0;
-      for (const t of targets) {
-        const before = Number((await one(
-          'SELECT COUNT(*) c FROM notifications WHERE user_id=?', [t.id])).c);
-        await notify(t.id, 'announcement', title, body, {});
-        const after = Number((await one(
-          'SELECT COUNT(*) c FROM notifications WHERE user_id=?', [t.id])).c);
-        if (after > before) sent++;
+      for (let i = 0; i < targets.length; i += 200) {
+        const chunk = targets.slice(i, i + 200);
+        const vals = [], params = [];
+        for (const t of chunk) {
+          vals.push('(?,?,?,?,?,0,?)');
+          params.push(t.id, 'announcement', title.slice(0, 160), body.slice(0, 400), '{}', now());
+        }
+        const r = await run(`INSERT INTO notifications(user_id,type,title,body,data,"read",created_at)
+          VALUES ${vals.join(',')}`, params);
+        sent += r.changes;
       }
       await audit(user.id, 'admin.broadcast', title + ' sent=' + sent);
       return sendJson(res, 200, { ok: true, sent });
@@ -2530,7 +2764,9 @@ async function handle(req, res) {
       if (user.role !== 'super_admin')
         return sendJson(res, 403, { error: 'النسخ الاحتياطي للسوبر أدمن فقط' });
       const b = await readBody(req);
-      if (b.full && !await confirmPasswordOk(req, res, user, b)) return; // H2 step-up
+      // R1: ANY export (safe too) needs step-up: the safe dump still holds
+      // every message/email/notification in plaintext.
+      if (!await confirmPasswordOk(req, res, user, b)) return;
       const tables = ['users','conversations','messages','reports','blocks','settings','ads','audit_logs',
         'friendships','icebreakers','rooms','room_members','room_messages','room_invites',
         'achievements','xp_events','notifications','warnings','translations'];
@@ -2549,7 +2785,7 @@ async function handle(req, res) {
           return sendJson(res, 400, { error: 'النسخة الكاملة تتطلب عبارة مرور ١٢ حرفاً على الأقل للتشفير' });
         res.writeHead(200, { 'Content-Type': 'application/json',
           'Content-Disposition': 'attachment; filename="sudfa-backup-encrypted.json"' });
-        return res.end(encryptBackup(JSON.stringify(dump), passphrase));
+        return res.end(await encryptBackup(JSON.stringify(dump), passphrase));
       }
       res.writeHead(200, { 'Content-Type': 'application/json',
         'Content-Disposition': 'attachment; filename="sudfa-backup-safe.json"' });
@@ -2566,14 +2802,14 @@ async function handle(req, res) {
       if (!b.encrypted || typeof b.encrypted !== 'string')
         return sendJson(res, 400, { error: 'الاستعادة تقبل النسخة المشفرة فقط' });
       let dump;
-      try { dump = JSON.parse(decryptBackup(b.encrypted, String(b.passphrase || ''))); }
+      try { dump = JSON.parse(await decryptBackup(b.encrypted, String(b.passphrase || ''))); }
       catch { return sendJson(res, 400, { error: 'فك التشفير فشل: عبارة المرور أو الملف غير صحيح' }); }
       // ---- validate EVERYTHING before touching any table ----
       const bad = msg => sendJson(res, 400, { error: 'نسخة غير صالحة: ' + msg });
       if (!dump || typeof dump !== 'object' || Array.isArray(dump) ||
-          dump.format !== 'sudfa-backup-v2' || !dump.tables ||
+          dump.format !== 'sudfa-backup-v2' || dump.full !== true || !dump.tables ||
           typeof dump.tables !== 'object' || Array.isArray(dump.tables))
-        return bad('صيغة');
+        return bad('صيغة (يلزم نسخة كاملة full)');
       const RESTORE_TABLES = {
         users: ['id','username','email','pass_hash','salt','country','role','banned','created_at','last_seen',
           'language','interests','bio','avatar_color','xp','privacy','notif_prefs','warnings',
@@ -2602,7 +2838,9 @@ async function handle(req, res) {
       let totalRows = 0;
       for (const [t, cols] of Object.entries(RESTORE_TABLES)) {
         const rows = dump.tables[t];
-        if (rows === undefined) { dump.tables[t] = []; continue; }
+        // R4: a partial/truncated dump is rejected BEFORE touching anything:
+        // every table must be present as an array (absent != empty).
+        if (rows === undefined) return bad(t + ' مفقودة (نسخة جزئية مرفوضة)');
         if (!Array.isArray(rows)) return bad(t + ' ليست قائمة');
         totalRows += rows.length;
         if (totalRows > 500000) return bad('حجم كبير جداً');
@@ -2646,6 +2884,10 @@ async function handle(req, res) {
           seenEmails.add(le);
         }
         if (!['super_admin','admin','moderator','user'].includes(u.role || 'user')) return bad('دور');
+        // R4: full backup must carry credentials for every account, else the
+        // restore would silently lock users out.
+        if (typeof u.pass_hash !== 'string' || !u.pass_hash ||
+            typeof u.salt !== 'string' || !u.salt) return bad('بيانات دخول ناقصة لمستخدم');
         // No extra super_admin may be planted; only the restoring account.
         if (u.role === 'super_admin' && u.id !== user.id) return bad('سوبر أدمن إضافي ممنوع');
         if (u.id !== user.id && ln === SUPER_ADMIN_USERNAME.toLowerCase())
