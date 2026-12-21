@@ -1,1 +1,16 @@
-{"description":"Sudfa — random messaging server (Node.js stdlib + SQLite)","engines":{"node":">=22"},"main":"server.js","name":"sudfa-server","scripts":{"start":"node server.js","test":"node test.js"},"version":"1.0.0"}
+{
+  "description": "Sudfa — random messaging server (Node.js + SQLite/PostgreSQL)",
+  "engines": {
+    "node": ">=22.5 <27"
+  },
+  "main": "server.js",
+  "name": "sudfa-server",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "version": "1.0.0",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
