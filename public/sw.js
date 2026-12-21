@@ -2,10 +2,16 @@
 /* Sudfa service worker.
    Caches ONLY the app shell. API responses are NEVER cached
    (private chats / account data must never sit in Cache Storage). */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'sudfa-shell-' + VERSION;
 const CACHE_PREFIX = 'sudfa-shell-';
 const SHELL = ['/', '/icon.svg', '/manifest.webmanifest'];
+const SHELL_TYPES = {
+  '/': ['text/html'],
+  '/index.html': ['text/html'],
+  '/icon.svg': ['image/svg+xml'],
+  '/manifest.webmanifest': ['application/manifest+json', 'application/json']
+};
 const SHELL_PATHS = new Set(['/', '/index.html']);
 
 const OFFLINE_HTML = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
@@ -27,10 +33,11 @@ const OFFLINE_HTML = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta chars
   '<button onclick="location.reload()">إعادة المحاولة · Retry</button>' +
   '</div></body></html>';
 
-function isCacheableShellResponse(res) {
+function isCacheableShellResponse(res, path) {
   if (!res || !res.ok || res.type === 'opaque') return false;
   const type = (res.headers.get('content-type') || '').toLowerCase();
-  return type.includes('text/html');
+  const expected = SHELL_TYPES[path || '/'] || ['text/html'];
+  return expected.some(t => type.includes(t));
 }
 
 self.addEventListener('install', event => {
@@ -38,9 +45,13 @@ self.addEventListener('install', event => {
      page offers the update and the user accepts (SKIP_WAITING below).
      First install still activates immediately (no prior controller). */
   event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(SHELL))
-      .catch(() => {}) /* shell fetch may fail pre-deploy; still activate */
+    caches.open(CACHE).then(cache => Promise.allSettled(SHELL.map(async path => {
+      const res = await fetch(path, { cache: 'no-cache' });
+      /* cache ONLY ok responses with the expected content-type —
+         never an error page, maintenance page, or wrong-type body */
+      if (!isCacheableShellResponse(res, path)) return;
+      await cache.put(path, res);
+    }))).catch(() => {}) /* shell fetch may fail pre-deploy; still activate */
   );
 });
 
@@ -80,7 +91,7 @@ self.addEventListener('fetch', event => {
           }
           return res;
         })
-        .catch(() => caches.match('/').then(cached =>
+        .catch(() => caches.open(CACHE).then(cache => cache.match('/')).then(cached =>
           cached || new Response(OFFLINE_HTML, {
             status: 200,
             headers: { 'Content-Type': 'text/html; charset=utf-8' }
@@ -92,9 +103,9 @@ self.addEventListener('fetch', event => {
   /* App-shell assets only: stale-while-revalidate, ok responses only. */
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
-      caches.match(url.pathname).then(cached => {
+      caches.open(CACHE).then(cache => cache.match(url.pathname)).then(cached => {
         const network = fetch(event.request).then(res => {
-          if (res.ok && res.type !== 'opaque') {
+          if (isCacheableShellResponse(res, url.pathname)) {
             const copy = res.clone();
             caches.open(CACHE).then(cache => cache.put(url.pathname, copy)).catch(() => {});
           }

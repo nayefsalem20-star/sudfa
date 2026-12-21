@@ -8,7 +8,7 @@
 <title>صدفة Sudfa — مراسلات عشوائية</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon.svg">
+<!-- No apple-touch-icon: iOS requires a 180x180 PNG and only an SVG icon ships; iOS will use a page snapshot until a real PNG is added. -->
 <style>
 :root{--bg:#07051a;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.11);
 --border:rgba(255,255,255,.28);--text:#f4f2ff;--muted:#d6d0f2;--purple:#7c3aed;
@@ -30,6 +30,7 @@ a{color:var(--cyan)}
 header{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:10px;
 padding:calc(12px + env(safe-area-inset-top)) calc(clamp(14px,4vw,34px) + env(safe-area-inset-right)) 12px calc(clamp(14px,4vw,34px) + env(safe-area-inset-left));background:rgba(10,6,34,.82);backdrop-filter:blur(10px);
 border-bottom:1px solid var(--border)}
+.logo h1{margin:0;font-size:inherit;font-weight:inherit;display:inline}
 .logo{display:flex;align-items:center;gap:10px;font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:.2px}
 .logo .mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:23px;
 background:linear-gradient(135deg,var(--purple),var(--cyan));box-shadow:0 8px 28px rgba(124,58,237,.65)}
@@ -40,7 +41,7 @@ background:linear-gradient(135deg,var(--purple),var(--cyan));box-shadow:0 8px 28
 color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 5px;font-size:11px;font-weight:800;
 display:grid;place-items:center;border:2px solid #160b3d}
 #who{color:var(--muted);font-size:14px;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#announcement{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;padding:10px;text-align:center;font-weight:800}
+#announcement{background:linear-gradient(90deg,#92400e,#9d174d);color:#fff;padding:10px;text-align:center;font-weight:800}
 #offlineBar{background:#7f1d1d;color:#fff;padding:8px;text-align:center;font-weight:700}
 main{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,28px);padding-left:calc(clamp(14px,3vw,28px) + env(safe-area-inset-left));padding-right:calc(clamp(14px,3vw,28px) + env(safe-area-inset-right));padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .card{background:var(--glass);border:1px solid var(--border);border-radius:var(--radius);
@@ -156,7 +157,7 @@ transition:width .7s ease}
 .swatch.on{border-color:#fff;transform:scale(1.12)}
 .ach{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--border);
 border-radius:16px;margin:9px 0;background:rgba(255,255,255,.045)}
-.ach.locked{opacity:.78;filter:grayscale(.4)}
+.ach.locked{opacity:.92;filter:grayscale(.25)}
 .ach .a-icon{font-size:32px}
 .rank{font-size:20px;font-weight:900;width:42px;text-align:center}
 /* overlays */
@@ -209,18 +210,18 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
 </div></div>
 
 <header>
-  <div class="logo"><span class="mark">✨</span><span><span id="siteTitle">صدفة</span>
+  <div class="logo"><span class="mark" aria-hidden="true">✨</span><span><h1 id="siteTitle">صدفة</h1>
     <small>Sudfa</small></span></div>
   <div class="head-actions">
-    <span id="who"></span>
+    <span id="who" dir="auto"></span>
     <button id="installBtn" class="ghost sm hidden" data-i18n="install">📲 تثبيت التطبيق</button>
     <button id="updateBtn" class="cyan sm hidden" data-i18n="updateNow">تحديث متاح — حدّث الآن</button>
     <button id="langBtn" class="ghost icon-btn" aria-label="Language / اللغة" title="Language">🌐</button>
-    <button id="bellBtn" class="ghost icon-btn hidden" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifPanel">🔔
+    <button id="bellBtn" class="ghost icon-btn hidden" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifPanel"><span aria-hidden="true">🔔</span>
       <span id="bellBadge" class="badge hidden">0</span></button>
   </div>
 </header>
-<div id="announcement" class="hidden" role="status"></div>
+<div id="announcement" class="hidden" role="status" dir="auto"></div>
 <div id="offlineBar" class="hidden" data-i18n="offline">أنت غير متصل بالإنترنت — ستعمل الميزات عند عودة الاتصال</div>
 
 <div id="notifPanel" class="panel hidden" role="dialog" aria-label="Notifications">
@@ -255,18 +256,18 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
 
   <!-- App shell -->
   <div id="app" class="hidden">
-    <nav class="tabs" id="tabs" aria-label="Sections">
-      <button data-tab="home" class="active">🏠 <span data-i18n="home">الرئيسية</span></button>
-      <button data-tab="chats">💬 <span data-i18n="chats">المحادثات</span> <span id="chatsBadge" class="pill hidden"></span></button>
-      <button data-tab="friends">👥 <span data-i18n="friends">الأصدقاء</span> <span id="friendsBadge" class="pill hidden"></span></button>
-      <button data-tab="rooms">🚪 <span data-i18n="rooms">الغرف</span></button>
-      <button data-tab="profile">👤 <span data-i18n="profile">ملفي</span></button>
-      <button data-tab="settings">⚙️ <span data-i18n="settings">الإعدادات</span></button>
-      <button data-tab="admin" id="adminTab" class="hidden">🛡️ <span data-i18n="admin">الأدمن</span></button>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+      <button data-tab="home" class="active" role="tab" aria-selected="true">🏠 <span data-i18n="home">الرئيسية</span></button>
+      <button data-tab="chats" role="tab" aria-selected="false">💬 <span data-i18n="chats">المحادثات</span> <span id="chatsBadge" class="pill hidden"></span></button>
+      <button data-tab="friends" role="tab" aria-selected="false">👥 <span data-i18n="friends">الأصدقاء</span> <span id="friendsBadge" class="pill hidden"></span></button>
+      <button data-tab="rooms" role="tab" aria-selected="false">🚪 <span data-i18n="rooms">الغرف</span></button>
+      <button data-tab="profile" role="tab" aria-selected="false">👤 <span data-i18n="profile">ملفي</span></button>
+      <button data-tab="settings" role="tab" aria-selected="false">⚙️ <span data-i18n="settings">الإعدادات</span></button>
+      <button data-tab="admin" id="adminTab" class="hidden" role="tab" aria-selected="false">🛡️ <span data-i18n="admin">الأدمن</span></button>
     </nav>
 
     <!-- Home -->
-    <section id="tab-home">
+    <section id="tab-home" role="tabpanel">
       <div class="card hero" id="matchCard">
         <h2 data-i18n="heroTitle">صدفة جديدة بانتظارك ✨</h2>
         <p class="muted" data-i18n="heroSub">اختر تفضيلاتك ثم ابدأ محادثة نصية عشوائية مع شخص من أي مكان.</p>
@@ -296,29 +297,29 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     </section>
 
     <!-- Chats -->
-    <section id="tab-chats" class="hidden">
+    <section id="tab-chats" role="tabpanel" class="hidden">
       <div class="card"><div class="row spread"><h3 data-i18n="myChats">محادثاتي</h3>
         <button id="refreshChats" class="ghost sm" data-i18n="refresh">تحديث</button></div>
         <div id="convList"></div><button id="convLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button><p id="convErr" class="err" role="alert"></p></div>
     </section>
 
     <!-- Friends -->
-    <section id="tab-friends" class="hidden">
+    <section id="tab-friends" role="tabpanel" class="hidden">
       <div class="card"><h3>📨 <span data-i18n="incoming">طلبات واردة</span></h3><div id="incomingList"></div></div>
       <div class="card"><h3>👥 <span data-i18n="myFriends">أصدقائي</span></h3><div id="friendsList"></div></div>
       <div class="card"><h3>📤 <span data-i18n="outgoing">طلبات مرسلة</span></h3><div id="outgoingList"></div></div>
     </section>
 
     <!-- Rooms -->
-    <section id="tab-rooms" class="hidden">
+    <section id="tab-rooms" role="tabpanel" class="hidden">
       <div class="card"><div class="row spread"><h3>🚪 <span data-i18n="rooms">الغرف</span></h3>
-        <button id="toggleCreateRoom" class="cyan sm">➕ <span data-i18n="createRoom">إنشاء غرفة</span></button></div>
-        <div class="searchbar"><input id="roomSearch" aria-label="Search rooms" data-i18n-ph="searchRooms" placeholder="ابحث عن غرفة…">
+        <button id="toggleCreateRoom" class="cyan sm" aria-expanded="false" aria-controls="createRoomCard">➕ <span data-i18n="createRoom">إنشاء غرفة</span></button></div>
+        <div class="searchbar"><input id="roomSearch" dir="auto" aria-label="Search rooms" data-i18n-ph="searchRooms" placeholder="ابحث عن غرفة…">
           <button id="roomSearchBtn" class="ghost" data-i18n="search">بحث</button></div>
         <div id="roomsList"></div></div>
       <div class="card hidden" id="createRoomCard"><h3 data-i18n="createRoom">إنشاء غرفة</h3>
-        <label for="roomName" data-i18n="roomName">اسم الغرفة</label><input id="roomName" maxlength="60">
-        <label for="roomTopic" data-i18n="roomTopic">الموضوع</label><input id="roomTopic" maxlength="140">
+        <label for="roomName" data-i18n="roomName">اسم الغرفة</label><input id="roomName" maxlength="60" dir="auto">
+        <label for="roomTopic" data-i18n="roomTopic">الموضوع</label><input id="roomTopic" maxlength="140" dir="auto">
         <div class="grid2">
           <div><label for="roomCountry" data-i18n="country">الدولة</label><select id="roomCountry"></select></div>
           <div><label for="roomLanguage" data-i18n="language">اللغة</label><select id="roomLanguage"></select></div>
@@ -332,12 +333,12 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     </section>
 
     <!-- Room chat -->
-    <section id="tab-roomchat" class="hidden">
+    <section id="tab-roomchat" role="tabpanel" class="hidden">
       <div class="card">
-        <div class="chat-head"><div><h3 id="roomTitle" style="margin:0"></h3>
-          <span id="roomMeta" class="muted small"></span></div>
+        <div class="chat-head"><div><h3 id="roomTitle" style="margin:0" dir="auto"></h3>
+          <span id="roomMeta" class="muted small" dir="auto"></span></div>
           <div class="row">
-            <button id="roomMembersBtn" class="ghost sm">👥 <span data-i18n="members">الأعضاء</span></button>
+            <button id="roomMembersBtn" class="ghost sm" aria-expanded="false" aria-controls="roomMembers">👥 <span data-i18n="members">الأعضاء</span></button>
             <button id="roomInviteBtn" class="ghost sm">✉️ <span data-i18n="invite">دعوة</span></button>
             <button id="roomLeaveBtn" class="danger sm" data-i18n="leave">مغادرة</button>
             <button id="roomBackBtn" class="ghost sm" data-i18n="back">رجوع</button>
@@ -346,12 +347,12 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
         <button id="roomMsgsLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button>
         <div class="msgs" id="roomMsgs" role="log" aria-live="polite" aria-label="Room messages"></div>
         <div class="toolrow">
-          <button id="roomEmojiBtn" class="ghost sm" aria-label="Emoji">😊</button>
+          <button id="roomEmojiBtn" class="ghost sm" aria-label="Emoji" aria-expanded="false" aria-controls="roomEmojiPop"><span aria-hidden="true">😊</span></button>
           <button id="roomIceBtn" class="ghost sm">🧊 <span data-i18n="icebreaker">كاسر جليد</span></button>
         </div>
         <div id="roomEmojiPop" class="popover hidden"></div>
         <div class="composer">
-          <textarea id="roomInput" rows="1" maxlength="2000" data-i18n-ph="typeMsg" placeholder="اكتب رسالتك…"></textarea>
+          <textarea id="roomInput" dir="auto" rows="1" maxlength="2000" data-i18n-ph="typeMsg" placeholder="اكتب رسالتك…"></textarea>
           <button id="roomSendBtn" data-i18n="send">إرسال</button>
         </div>
         <p id="roomErr" class="err" role="alert"></p>
@@ -359,10 +360,10 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     </section>
 
     <!-- Profile -->
-    <section id="tab-profile" class="hidden">
+    <section id="tab-profile" role="tabpanel" class="hidden">
       <div class="card">
         <div class="row"><div class="avatar" id="profileAvatar" style="width:72px;height:72px;font-size:32px">؟</div>
-          <div class="grow"><h3 id="profileName" style="margin:0"></h3>
+          <div class="grow"><h3 id="profileName" style="margin:0" dir="auto"></h3>
             <div id="profileMeta" class="muted"></div>
             <div class="row" style="gap:6px"><span class="pill purple" id="levelPill"></span>
               <span class="pill" id="xpPill"></span></div>
@@ -376,7 +377,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
           <div><label for="pfCountry" data-i18n="country">الدولة</label><select id="pfCountry"></select></div>
           <div><label for="pfLanguage" data-i18n="language">اللغة</label><select id="pfLanguage"></select></div>
         </div>
-        <label for="pfBio" data-i18n="bio">نبذة عني</label><textarea id="pfBio" maxlength="300" rows="3"></textarea>
+        <label for="pfBio" data-i18n="bio">نبذة عني</label><textarea id="pfBio" dir="auto" maxlength="300" rows="3"></textarea>
         <span class="field-label" data-i18n="interests">الاهتمامات</span><div class="chips" id="pfInterests" role="group" aria-label="Interests"></div>
         <span class="field-label" data-i18n="avatarColor">لون الصورة الرمزية</span><div class="swatches" id="pfColors" role="group" aria-label="Avatar color"></div>
         <button id="saveProfileBtn" data-i18n="save">حفظ</button>
@@ -387,7 +388,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     </section>
 
     <!-- Settings -->
-    <section id="tab-settings" class="hidden">
+    <section id="tab-settings" role="tabpanel" class="hidden">
       <div class="card"><h3>⚙️ <span data-i18n="settings">الإعدادات</span></h3>
         <label for="setUiLang" data-i18n="uiLanguage">لغة الواجهة</label>
         <select id="setUiLang"><option value="ar">العربية</option><option value="en">English</option></select>
@@ -407,6 +408,8 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
         <div class="row"><button id="saveSettingsPrefsBtn" data-i18n="save">حفظ</button>
           <button id="installBtn2" class="ghost hidden" data-i18n="install">📲 تثبيت التطبيق</button></div>
         <p id="iosInstallHint" class="muted small hidden" data-i18n="iosInstall">على آيفون/آيباد: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».</p>
+        <div class="row"><button id="adsWithdrawBtn" class="ghost" data-i18n="adsWithdraw">سحب موافقة الإعلانات</button></div>
+        <p class="muted small" data-i18n="adsWithdrawNote">يوقف تحميل إعلانات AdSense ويزيل سكربتها من هذه الصفحة.</p>
         <p id="settingsMsg" class="muted"></p>
       </div>
       <div class="card"><h3 data-i18n="account">حسابي</h3>
@@ -425,12 +428,12 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
     </section>
 
     <!-- Chat -->
-    <section id="tab-chat" class="hidden">
+    <section id="tab-chat" role="tabpanel" class="hidden">
       <div class="card">
         <div class="chat-head">
           <button type="button" class="ghost row" id="chatOtherBox" title="Profile" aria-label="Profile" style="text-align:start">
             <span class="avatar" id="chatAvatar">؟</span>
-            <span><span id="chatTitle" dir="auto" style="display:block;font-size:1.17em;font-weight:700"></span><span id="chatMeta" class="muted small"></span></span>
+            <span><span id="chatTitle" dir="auto" style="display:block;font-size:1.17em;font-weight:700"></span><span id="chatMeta" class="muted small" dir="auto"></span></span>
           </button>
           <div class="row">
             <button id="addFriendBtn" class="cyan sm hidden">➕ <span data-i18n="addFriend">إضافة صديق</span></button>
@@ -448,50 +451,50 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
           <p style="margin:0 0 12px" data-i18n="chatEnded">انتهت هذه المحادثة.</p>
           <button id="searchNewBtn">🎲 <span data-i18n="searchNew">ابحث عن صدفة جديدة</span></button>
         </div>
-        <div id="replyBar" class="reply-bar hidden"><span id="replyText" class="small"></span>
+        <div id="replyBar" class="reply-bar hidden"><span id="replyText" class="small" dir="auto"></span>
           <button id="replyCancel" class="ghost sm" aria-label="Cancel reply">✕</button></div>
         <div class="toolrow" id="chatTools">
-          <button id="emojiBtn" class="ghost sm">😊 <span data-i18n="emoji">إيموجي</span></button>
-          <button id="iceBtn" class="ghost sm">🧊 <span data-i18n="icebreaker">كاسر جليد</span></button>
+          <button id="emojiBtn" class="ghost sm" aria-expanded="false" aria-controls="emojiPop"><span aria-hidden="true">😊</span> <span data-i18n="emoji">إيموجي</span></button>
+          <button id="iceBtn" class="ghost sm" aria-expanded="false" aria-controls="icePop"><span aria-hidden="true">🧊</span> <span data-i18n="icebreaker">كاسر جليد</span></button>
           <button id="translateToggleBtn" class="ghost sm" aria-pressed="false">🌐 <span data-i18n="translate">ترجمة</span></button>
         </div>
+        <p class="muted small" data-i18n="translateDisclosure">عند تفعيل الترجمة يُرسل نص الرسالة إلى خدمة ترجمة خارجية عبر خادم صدفة. لا تُفعّلها للرسائل الحساسة.</p>
         <div id="emojiPop" class="popover hidden"></div>
         <div id="icePop" class="popover hidden">
           <b data-i18n="iceCategory">اختر نوع السؤال</b>
           <div class="chips" id="iceCats" style="margin-top:10px"></div>
         </div>
         <div class="composer">
-          <textarea id="msgInput" rows="1" maxlength="2000" data-i18n-ph="typeMsg"
+          <textarea id="msgInput" dir="auto" rows="1" maxlength="2000" data-i18n-ph="typeMsg"
             placeholder="اكتب رسالتك…" aria-label="message"></textarea>
           <button id="sendBtn" data-i18n="send">إرسال</button>
         </div>
         <p id="chatErr" class="err" role="alert"></p>
-        <div id="ad-chat" class="adslot"></div>
       </div>
     </section>
 
     <!-- Admin -->
-    <section id="tab-admin" class="hidden">
+    <section id="tab-admin" role="tabpanel" class="hidden">
       <div class="card"><h2>🛡️ <span data-i18n="adminPanel">لوحة التحكم</span></h2>
         <div id="stats" class="muted"></div><p id="adminErr" class="err" role="alert"></p></div>
       <div class="card" id="adminUsersCard"><h3 data-i18n="users">المستخدمون</h3>
-        <div class="searchbar"><input id="userSearch" aria-label="Search users" data-i18n-ph="searchUser" placeholder="بحث باسم المستخدم">
+        <div class="searchbar"><input id="userSearch" dir="auto" aria-label="Search users" data-i18n-ph="searchUser" placeholder="بحث باسم المستخدم">
         <button id="userSearchBtn" class="ghost" data-i18n="search">بحث</button></div>
         <div id="adminUsers" class="tablewrap"></div><button id="adminUsersLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button></div>
       <div class="card" id="adminReportsCard"><h3 data-i18n="reports">البلاغات</h3><div id="adminReports"></div><button id="adminReportsLoadMore" class="ghost sm loadmore hidden" data-i18n="loadMore">عرض المزيد</button></div>
       <div class="card hidden" id="adminIceCard"><h3>🧊 <span data-i18n="icebreakers">أسئلة كسر الجليد</span></h3>
-        <div class="grid2"><div><label for="iceText" data-i18n="question">السؤال</label><input id="iceText" maxlength="300"></div>
+        <div class="grid2"><div><label for="iceText" data-i18n="question">السؤال</label><input id="iceText" maxlength="300" dir="auto"></div>
         <div><label for="iceCatAdmin" data-i18n="category">الفئة</label><select id="iceCatAdmin"></select></div></div>
         <button id="addIceBtn" data-i18n="add">إضافة</button><div id="adminIce"></div></div>
       <div class="card hidden" id="adminRoomsCard"><h3>🚪 <span data-i18n="rooms">الغرف</span></h3>
         <div id="adminRooms"></div></div>
       <div class="card hidden" id="adminBroadcastCard"><h3>📣 <span data-i18n="broadcast">إشعار جماعي</span></h3>
-        <label for="bcTitle" data-i18n="title">العنوان</label><input id="bcTitle" maxlength="120">
-        <label for="bcBody" data-i18n="body">النص</label><textarea id="bcBody" maxlength="500" rows="3"></textarea>
+        <label for="bcTitle" data-i18n="title">العنوان</label><input id="bcTitle" maxlength="120" dir="auto">
+        <label for="bcBody" data-i18n="body">النص</label><textarea id="bcBody" dir="auto" maxlength="500" rows="3"></textarea>
         <button id="broadcastBtn" data-i18n="sendBroadcast">إرسال للجميع</button></div>
       <div class="card hidden" id="adminSettingsCard"><h3 data-i18n="siteSettings">إعدادات الموقع</h3>
         <label for="setSiteName" data-i18n="siteName">اسم الموقع</label><input id="setSiteName" maxlength="60">
-        <label for="setAnnouncement" data-i18n="announcement">إعلان/إشعار عام</label><input id="setAnnouncement" maxlength="300">
+        <label for="setAnnouncement" data-i18n="announcement">إعلان/إشعار عام</label><input id="setAnnouncement" maxlength="300" dir="auto">
         <label for="setBannedWords" data-i18n="bannedWords">الكلمات المحظورة (كلمة في كل سطر أو مفصولة بفواصل)</label>
         <textarea id="setBannedWords" rows="4"></textarea>
         <label class="check"><input type="checkbox" id="setMaintenance">
@@ -514,7 +517,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
         <label for="adName" data-i18n="adName">اسم الوحدة</label><input id="adName" maxlength="80">
         <label for="adPlacement" data-i18n="placement">المكان</label>
         <select id="adPlacement"><option value="home">home</option>
-          <option value="chat">chat</option><option value="top">top</option></select>
+          <option value="top">top</option></select>
         <label for="adPublisher">Publisher ID (ca-pub-...)</label><input id="adPublisher" autocomplete="off">
         <label for="adSlot">Slot ID</label><input id="adSlot" inputmode="numeric" autocomplete="off">
         <label for="adCode" data-i18n="adCode">أو الصق كود AdSense الرسمي</label><textarea id="adCode" autocomplete="off"></textarea>
@@ -621,6 +624,7 @@ adsConsent:'قد نعرض إعلانات Google AdSense لدعم صدفة الم
 adsAccept:'أوافق على الإعلانات',adsDecline:'لا، بدون إعلانات',
 translateDisclosure:'عند تفعيل الترجمة يُرسل نص الرسالة إلى خدمة ترجمة خارجية عبر خادم صدفة. لا تُفعّلها للرسائل الحساسة.',
 translateConfirm:'ستُرسل نصوص الرسائل المترجمة إلى خدمة ترجمة خارجية عبر خادم صدفة. تفعيل الترجمة؟',
+adsWithdraw:'سحب موافقة الإعلانات',adsWithdrawn:'سُحبت موافقة الإعلانات',adsWithdrawNote:'يوقف تحميل إعلانات AdSense ويزيل سكربتها من هذه الصفحة.',manualTranslateConfirm:'ستُرسل هذه الرسالة إلى خدمة ترجمة خارجية عبر خادم صدفة. متابعة الترجمة؟',
 iosInstall:'على آيفون/آيباد: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».',
 updateNow:'تحديث متاح — حدّث الآن',updateReady:'يتوفر تحديث جديد لصدفة',
 interest_music:'موسيقى',interest_sports:'رياضة',interest_movies:'أفلام',interest_tech:'تقنية',interest_travel:'سفر',
@@ -698,6 +702,7 @@ adsConsent:'We may show Google AdSense ads to support free Sudfa. Ads and their 
 adsAccept:'Allow ads',adsDecline:'No ads',
 translateDisclosure:'When translation is on, message text is sent to an external translation service via the Sudfa server. Do not enable it for sensitive messages.',
 translateConfirm:'Translated message text will be sent to an external translation service via the Sudfa server. Enable translation?',
+adsWithdraw:'Withdraw ad consent',adsWithdrawn:'Ad consent withdrawn',adsWithdrawNote:'Stops AdSense ads loading and removes its script from this page.',manualTranslateConfirm:'This message will be sent to an external translation service via the Sudfa server. Continue translating?',
 iosInstall:'On iPhone/iPad: tap Share in Safari, then “Add to Home Screen”.',
 updateNow:'Update available — update now',updateReady:'A new Sudfa update is available',
 interest_music:'Music',interest_sports:'Sports',interest_movies:'Movies',interest_tech:'Tech',interest_travel:'Travel',
@@ -708,8 +713,8 @@ ice_general:'General 💬',ice_fun:'Fun 😄',ice_deep:'Deep 🌌',ice_choice:'W
 
 /* M11: safe storage — corrupt/blocked localStorage must never break boot. */
 const store={
-  get(k){try{return store.get(k);}catch(e){return null;}},
-  set(k,v){try{store.set(k,v);}catch(e){}},
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,String(v));}catch(e){}},
   remove(k){try{localStorage.removeItem(k);}catch(e){}},
   getJSON(k,fallback){try{const v=JSON.parse(store.get(k)||'null');return v==null?fallback:v;}
     catch(e){store.remove(k);return fallback;}}
@@ -720,8 +725,10 @@ let me=null,cfg=null,profile=null,currentTab='home';
 let currentConv=null,currentOther=null,convKind='random',chatEnded=false,replyTo=null;
 let msgCache=new Map(),translations=new Map(),shownTrans=new Set();
 let pollTimer=null,matchTimer=null,notifTimer=null,pollDelay=2000,lastTypingSent=0,waiting=false;
+let chatGen=0,roomGen=0,msgPollOwner=0,roomPollOwner=0,manualTranslateAck=false;
+const MAX_DOM_MSGS=200;
 let currentRoom=null,roomPollTimer=null,roomLastId=0,roomMsgIds=new Set();
-let msgCursor=0,msgHasMore=false,msgPollInFlight=false,roomPollInFlight=false,roomHasMore=false;
+let msgCursor=0,msgHasMore=false,roomHasMore=false;
 let deletedMsgIds=new Set(),deletedRoomMsgIds=new Set();
 let convOffset=0,convItems=[],notifLimit=50,adminUsersOffset=0,adminReportsOffset=0,adminAuditOffset=0;
 let pendingAds=[],adsConsent=store.get('sudfa_ads_consent'); /* '1'|'0'|null */
@@ -744,24 +751,31 @@ const clientMsgId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).sli
 
 const inflight=new Map(); /* double-click / duplicate-poll guard */
 let sessionExpiryHandled=false;
+function hashStr(str){let h1=0xdeadbeef,h2=0x41c6ce57;str=String(str||'');
+  for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);
+    h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(36)+(h1>>>0).toString(36);}
 async function api(path,opts={}){
   const method=(opts.method||'GET').toUpperCase();
-  const key=method+' '+path+' '+(opts.body||'');
+  /* dedupe key is a hash only — never the raw body (it may hold passwords) */
+  const key=method+' '+path+' '+hashStr(opts.body||'')+':'+String(opts.body||'').length;
   if(inflight.has(key))return inflight.get(key);
   const run=(async()=>{
     const headers={'Content-Type':'application/json',...(opts.headers||{})};
     if(method!=='GET')headers['X-Sudfa-Request']='1'; /* CSRF header on every mutation */
     const ctrl=new AbortController();
     const timer=setTimeout(()=>ctrl.abort(),opts.timeout||15000);
-    let r;
+    let r,d;
     try{
       r=await fetch(path,{...opts,method,headers,cache:'no-store',
         credentials:'same-origin',signal:opts.signal||ctrl.signal});
+      d=await r.json().catch(()=>({})); /* timeout covers the body read too */
     }catch(e){
       if(e&&e.name==='AbortError'){const err=new Error(t('timeout'));err.code='timeout';throw err;}
       throw e;
     }finally{clearTimeout(timer);}
-    const d=await r.json().catch(()=>({}));
     if(!r.ok){
       const e=new Error(d.error||(t('error')+' '+r.status));e.status=r.status;
       if(r.status===401&&me&&!sessionExpiryHandled&&
@@ -778,17 +792,45 @@ const put=(path,body)=>api(path,{method:'PUT',body:JSON.stringify(body||{})});
 /* Graceful degradation: new endpoints may 404 until backend ships. */
 async function soft(fn,fallback){try{return await fn();}
   catch(e){toast(e.status===404?t('unavailable'):e.message,'error');return fallback;}}
+/* Destructive-action fallback route: retry ONLY on a network failure
+   (no HTTP status — the request may never have reached the server).
+   Any HTTP error (400/401/403/404/409/500...) is final: no second attempt. */
+async function softFallback(primary,fallbackFn){
+  try{return await primary();}
+  catch(e){
+    if(e&&e.status){toast(e.status===404?t('unavailable'):e.message,'error');return null;}
+    try{return await fallbackFn();}
+    catch(e2){toast(e2.status===404?t('unavailable'):e2.message,'error');return null;}
+  }
+}
 function toast(msg,kind=''){
   const box=$('toasts'),el=document.createElement('div');
   el.className='toast '+kind;el.textContent=msg;box.appendChild(el);
   setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300);},3600);
 }
-function dialog({title,text='',input=false,placeholder='',html=false,inputType='text',autocomplete='off',initialValue=''}){
+let dialogBusy=false;const dialogQueue=[];let currentDialogFinish=null;
+function dialog(opts){
+  return new Promise(resolve=>{
+    dialogQueue.push({opts,resolve});pumpDialogs();
+  });
+}
+function pumpDialogs(){
+  if(dialogBusy)return;
+  const item=dialogQueue.shift();if(!item)return;
+  dialogBusy=true;
+  runDialog(item.opts).then(v=>{dialogBusy=false;item.resolve(v);pumpDialogs();});
+}
+function cancelAllDialogs(){
+  while(dialogQueue.length)dialogQueue.shift().resolve(null);
+  if(currentDialogFinish)currentDialogFinish(null);
+  $('dlgTitle').textContent='';$('dlgText').innerHTML='';$('dlgInput').value='';
+  const dlg=$('dlg');if(dlg.open)dlg.close();
+}
+function runDialog({title,text='',input=false,placeholder='',html=false,inputType='text',autocomplete='off',initialValue=''}){
   return new Promise(resolve=>{
     $('dlgTitle').textContent=title;
     if(html)$('dlgText').innerHTML=text;else $('dlgText').textContent=text;
     const inp=$('dlgInput');inp.classList.toggle('hidden',!input);
-    /* M10: type is explicit from the caller, never guessed from the title. */
     inp.value=initialValue||'';inp.placeholder=placeholder;
     inp.type=input?inputType:'text';inp.autocomplete=autocomplete;
     $('dlgInputLabel').textContent=placeholder||title;
@@ -796,9 +838,12 @@ function dialog({title,text='',input=false,placeholder='',html=false,inputType='
     const dlg=$('dlg');if(!dlg.open)dlg.showModal();
     if(input)setTimeout(()=>inp.focus(),50);
     let settled=false;
-    const finish=v=>{if(settled)return;settled=true;
-      inp.value=''; /* clear secret from DOM on any close path */
+    const finish=v=>{if(settled)return;settled=true;currentDialogFinish=null;
+      /* clear EVERYTHING from the dialog DOM on any close path — input
+         secrets and displayed secrets (e.g. a temporary password) alike */
+      inp.value='';$('dlgText').innerHTML='';$('dlgTitle').textContent='';
       if(dlg.open)dlg.close();resolve(v);};
+    currentDialogFinish=finish;
     $('dlgOk').onclick=()=>finish(input?inp.value:true);
     $('dlgCancel').onclick=()=>finish(null);
     dlg.oncancel=()=>finish(null);
@@ -826,13 +871,35 @@ function clearUserPrefs(){
   deletedMsgIds.clear();deletedRoomMsgIds.clear();convItems=[];convOffset=0;
   clearSecrets();updateTranslateBtn();
 }
+function clearPrivateDOM(){
+  /* wipe every private surface so nothing survives for the next user
+     on a shared device: messages, friends, profile, admin, notifications,
+     drafts, translations, dialogs and the ad script */
+  chatGen++;roomGen++;msgPollOwner=0;roomPollOwner=0;
+  cancelAllDialogs();
+  for(const id of ['msgs','roomMsgs','convList','incomingList','friendsList',
+    'outgoingList','roomsList','roomMembers','notifList','adminUsers',
+    'adminReports','adminIce','adminRooms','adminAds','adminAudit','stats',
+    'achList','boardList','statsGrid','chatTitle','chatMeta','roomTitle',
+    'roomMeta','profileName','profileMeta','who','typingState','replyText',
+    'toasts','emojiPop','roomEmojiPop']){
+    const el=$(id);if(el)el.innerHTML='';
+  }
+  document.querySelectorAll('input,textarea').forEach(el=>{el.value='';});
+  replyTo=null;currentOther=null;chatEnded=false;waiting=false;
+  $('notifPanel').classList.add('hidden');
+  $('bellBtn').setAttribute('aria-expanded','false');
+  $('adsConsent').classList.add('hidden');
+}
 function handleSessionExpired(){
+  if(sessionExpiryHandled)return;
   sessionExpiryHandled=true;
   me=null;profile=null;currentConv=null;currentRoom=null;
   clearInterval(notifTimer);clearInterval(matchTimer);
   clearTimeout(pollTimer);clearTimeout(roomPollTimer);
-  clearUserPrefs();clearAds();showAuth();
-  toast(t('sessionExpired'),'error');
+  clearUserPrefs();clearPrivateDOM();clearAds(true);
+  try{sessionStorage.setItem('sudfa_session_expired','1');}catch(e){}
+  location.reload(); /* fresh DOM: no private data can linger */
 }
 const emptyState=(icon,text)=>`<div class="empty"><span class="e-icon">${icon}</span>${esc(text)}</div>`;
 const skeletons=n=>Array.from({length:n||3},()=>'<div class="skeleton"></div>').join('');
@@ -924,9 +991,14 @@ function applyLang(newLang,rerender=true){
 }
 /* M13 AdSense: structured units only, loaded ONLY after explicit consent
    and ONLY inside the signed-in app (never on auth screens). One push per unit. */
-function clearAds(){
-  for(const place of ['top','home','chat']){const b=$('ad-'+place);if(b)b.innerHTML='';}
+function removeAdScript(){
+  const sc=document.getElementById('adsenseScript');if(sc)sc.remove();
+  try{delete window.adsbygoogle;}catch(e){window.adsbygoogle=undefined;}
+}
+function clearAds(removeScript){
+  for(const place of ['top','home']){const b=$('ad-'+place);if(b)b.innerHTML='';}
   const c=$('adsConsent');if(c)c.classList.add('hidden');
+  if(removeScript)removeAdScript();
 }
 function pushAds(){
   document.querySelectorAll('ins.adsbygoogle:not([data-ads-pushed])').forEach(ins=>{
@@ -938,10 +1010,10 @@ function renderAds(ads){
   if(ads)pendingAds=Array.isArray(ads)?ads:[];
   const units=pendingAds.filter(a=>a&&/^ca-pub-\d+$/.test(a.publisher_id||'')&&/^\d+$/.test(String(a.slot_id||'')));
   clearAds();
-  if(!me||!units.length)return;               /* auth screen: no script, no units */
-  if(adsConsent===null){$('adsConsent').classList.remove('hidden');return;}
-  if(adsConsent!=='1')return;                  /* declined */
-  for(const place of ['top','home','chat']){
+  if(!me||!units.length){removeAdScript();return;} /* auth screen: no script, no units */
+  if(adsConsent===null){removeAdScript();$('adsConsent').classList.remove('hidden');return;}
+  if(adsConsent!=='1'){removeAdScript();return;}   /* declined / withdrawn */
+  for(const place of ['top','home']){ /* never inside a chat */
     const box=$('ad-'+place);if(!box)continue;
     for(const ad of units.filter(a=>a.placement===place)){
       const ins=document.createElement('ins');
@@ -962,7 +1034,9 @@ function renderAds(ads){
   }else pushAds();
 }
 $('adsAcceptBtn').onclick=()=>{adsConsent='1';store.set('sudfa_ads_consent','1');renderAds();};
-$('adsDeclineBtn').onclick=()=>{adsConsent='0';store.set('sudfa_ads_consent','0');clearAds();};
+$('adsDeclineBtn').onclick=()=>{adsConsent='0';store.set('sudfa_ads_consent','0');clearAds(true);};
+$('adsWithdrawBtn').onclick=()=>{adsConsent='0';store.set('sudfa_ads_consent','0');
+  clearAds(true);toast(t('adsWithdrawn'),'ok');};
 async function init(){
   applyLang(lang,false);
   try{
@@ -977,8 +1051,11 @@ async function init(){
     if(cfg.maintenance){$('announcement').textContent=t('maintenanceOn');
       $('announcement').classList.remove('hidden');}
     pendingAds=Array.isArray(cfg.ads)?cfg.ads:[]; /* ads wait for auth+consent */
+    try{if(sessionStorage.getItem('sudfa_session_expired')){
+      sessionStorage.removeItem('sudfa_session_expired');
+      $('authErr').textContent=t('sessionExpired');}}catch(e){}
     const {user}=await api('/api/me');me=user;
-    if(me&&me.banned){showAuth();$('authErr').textContent=t('banned');}
+    if(me&&me.banned){me=null;profile=null;clearUserPrefs();clearPrivateDOM();showAuth();$('authErr').textContent=t('banned');}
     else if(me)await enterApp();
     else showAuth();
   }catch(e){ /* never a blank page */
@@ -988,7 +1065,8 @@ async function init(){
   }finally{$('loader').classList.add('hidden');}
 }
 function showAuth(){$('auth').classList.remove('hidden');$('app').classList.add('hidden');
-  $('bellBtn').classList.add('hidden');clearAds();clearSecrets();}
+  $('bellBtn').classList.add('hidden');$('bellBtn').setAttribute('aria-expanded','false');
+  $('notifPanel').classList.add('hidden');clearAds(true);clearSecrets();}
 function hasPerm(p){return !!(me&&(me.permissions||[]).includes(p));}
 function renderWho(){
   $('who').textContent=me?me.username+(me.country?` ${flag(me.country)} ${me.country}`:''):'';
@@ -1005,12 +1083,16 @@ async function enterApp(){
 }
 async function authAction(kind){
   $('authErr').textContent='';
+  $('password').autocomplete=kind==='register'?'new-password':'current-password';
   const btn=kind==='login'?$('loginBtn'):$('registerBtn');
   $('loginBtn').disabled=true;$('registerBtn').disabled=true;
   try{
     const d=await post('/api/'+kind,{username:$('username').value.trim(),
       password:$('password').value,country:$('country').value});
-    me=d.user;toast(t('welcome')+' '+(cfg&&cfg.siteName||'صدفة')+' 🎉','ok');
+    me=d.user;
+    if(me&&me.banned){me=null;profile=null;clearUserPrefs();clearPrivateDOM();
+      showAuth();$('authErr').textContent=t('banned');return;}
+    toast(t('welcome')+' '+(cfg&&cfg.siteName||'صدفة')+' 🎉','ok');
     await enterApp();
   }catch(e){$('authErr').textContent=e.message;}
   finally{$('password').value='';$('loginBtn').disabled=false;$('registerBtn').disabled=false;}
@@ -1024,7 +1106,7 @@ async function doLogout(path){
     $('accountMsg').textContent=t('logoutFail')+' ('+e.message+')';
     toast(t('logoutFail'),'error');return;
   }
-  clearUserPrefs();clearAds();me=null;location.reload();
+  clearUserPrefs();clearPrivateDOM();clearAds(true);me=null;profile=null;location.reload();
 }
 $('logoutBtn').onclick=()=>doLogout('/api/logout');
 $('langBtn').onclick=()=>applyLang(lang==='ar'?'en':'ar');
@@ -1039,10 +1121,13 @@ function switchTab(name){
     const on=b.dataset.tab===name||(name==='chat'&&b.dataset.tab==='chats')||
       (name==='roomchat'&&b.dataset.tab==='rooms');
     b.classList.toggle('active',on);
+    b.setAttribute('aria-selected',String(on));
     if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
-  if(name!=='chat'){clearTimeout(pollTimer);}
-  if(name!=='roomchat'){clearTimeout(roomPollTimer);}
+  if(name!=='chat'){clearTimeout(pollTimer);chatGen++;}
+  if(name!=='roomchat'){clearTimeout(roomPollTimer);roomGen++;}
+  $('notifPanel').classList.add('hidden');
+  $('bellBtn').setAttribute('aria-expanded','false');
   if(name==='chats')loadConvs();
   if(name==='friends')loadFriends();
   if(name==='rooms')loadRooms();
@@ -1051,6 +1136,16 @@ function switchTab(name){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$('tabs').addEventListener('keydown',e=>{
+  if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+  const tabs=[...document.querySelectorAll('#tabs [data-tab]:not(.hidden)')];
+  const i=tabs.indexOf(document.activeElement);if(i<0)return;
+  e.preventDefault();
+  const rtl=document.documentElement.dir==='rtl';
+  let n=e.key==='Home'?0:e.key==='End'?tabs.length-1:
+    i+((e.key==='ArrowRight')!==rtl?1:-1);
+  n=(n+tabs.length)%tabs.length;tabs[n].focus();switchTab(tabs[n].dataset.tab);
+});
 
 /* ---------------- match / waiting radar ---------------- */
 function setWaiting(on,text){
@@ -1126,6 +1221,7 @@ $('refreshChats').onclick=()=>loadConvs();
 
 /* ---------------- chat ---------------- */
 function openConv(conv){
+  const gen=++chatGen;
   const other=conv.other||{username:t('deletedUser')};
   currentConv=conv.id;currentOther=other;
   convKind=conv.kind||conv.type||'random';
@@ -1134,16 +1230,18 @@ function openConv(conv){
   msgCursor=0;msgHasMore=false;deletedMsgIds.clear();$('msgsLoadMore').classList.add('hidden');
   pollDelay=2000;$('msgs').innerHTML=skeletons(2);$('chatErr').textContent='';
   $('emojiPop').classList.add('hidden');$('icePop').classList.add('hidden');
+  $('emojiBtn').setAttribute('aria-expanded','false');
+  $('iceBtn').setAttribute('aria-expanded','false');
   updateReplyBar();renderChatHead();updateEndedUI();
   $('forceMatchBtn').classList.remove('hidden');
   setWaiting(false);
   switchTab('chat');
   clearTimeout(pollTimer);
   const loop=async()=>{
-    if(currentTab!=='chat')return;
+    if(gen!==chatGen||currentTab!=='chat')return; /* stale loop from a previous chat */
     if(document.hidden){pollTimer=setTimeout(loop,5000);return;} /* pause when hidden */
-    await pollMsgs();
-    if(currentTab==='chat')pollTimer=setTimeout(loop,msgHasMore?300:pollDelay);
+    await pollMsgs(false,gen);
+    if(gen===chatGen&&currentTab==='chat')pollTimer=setTimeout(loop,msgHasMore?300:pollDelay);
   };
   loop();
   setTimeout(()=>$('msgInput').focus(),150);
@@ -1199,6 +1297,14 @@ function refreshMsgEl(m){ /* replace ONE message node, never rebuild the list */
   if(el){const tmp=document.createElement('div');tmp.innerHTML=msgHTML(m);
     el.replaceWith(tmp.firstElementChild);}
 }
+function trimMsgDOM(box,attr,onTrim){
+  /* cap rendered history: keep only the last MAX_DOM_MSGS nodes */
+  let nodes=box.querySelectorAll('['+attr+']');
+  while(nodes.length>MAX_DOM_MSGS){
+    const first=nodes[0];if(onTrim)onTrim(first.getAttribute(attr));
+    first.remove();nodes=box.querySelectorAll('['+attr+']');
+  }
+}
 function appendMsgs(list){
   const box=$('msgs');
   const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
@@ -1218,6 +1324,11 @@ function appendMsgs(list){
   }else if(!msgCache.size&&!box.querySelector('[data-msg]')){
     box.innerHTML=emptyState('💬',t('icebreaker')+' 🧊');
   }
+  trimMsgDOM(box,'data-msg',id=>{
+    msgCache.delete(Number(id));msgCache.delete(id);
+    for(const k of [...translations.keys()])
+      if(k.startsWith(currentConv+':'+id+':')){translations.delete(k);shownTrans.delete(k);}
+  });
   if(nearBottom&&fresh.length)box.scrollTop=box.scrollHeight;
 }
 /* one delegated listener for all message actions */
@@ -1225,15 +1336,16 @@ $('msgs').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   msgAction(b.dataset.act,Number(b.dataset.id)||b.dataset.id);
 });
-$('msgsLoadMore').onclick=()=>pollMsgs(true);
-async function pollMsgs(force){
-  if(!currentConv||msgPollInFlight)return;
+$('msgsLoadMore').onclick=()=>pollMsgs(true,chatGen);
+async function pollMsgs(force,gen){
+  gen=gen==null?chatGen:gen;
+  if(!currentConv||gen!==chatGen||msgPollOwner===gen)return;
   if(document.hidden&&!force)return; /* M17: no polling while hidden */
-  msgPollInFlight=true;
+  msgPollOwner=gen;
   const convAtStart=currentConv;
   try{
-    const d=await api(`/api/conversations/${eid(currentConv)}/messages?since=${msgCursor}&limit=100`);
-    if(convAtStart!==currentConv)return;
+    const d=await api(`/api/conversations/${eid(convAtStart)}/messages?since=${msgCursor}&limit=100`);
+    if(gen!==chatGen||convAtStart!==currentConv)return;
     const list=asArray(d,'messages');
     const newIncoming=list.filter(m=>m.sender_id!==me.id&&!msgCache.has(m.id)&&!isDeletedMsg(m));
     for(const m of list)msgCursor=Math.max(msgCursor,Number(m.id)||0);
@@ -1252,8 +1364,8 @@ async function pollMsgs(force){
     const status=d.status||(d.conversation&&d.conversation.status);
     if(status&&status!=='active'&&!chatEnded){chatEnded=true;updateEndedUI();loadConvs(true);}
     if(autoTranslate)for(const m of newIncoming.slice(-5))translateMsg(m.id,true);
-  }catch(e){$('chatErr').textContent=e.message;pollDelay=5000;}
-  finally{msgPollInFlight=false;}
+  }catch(e){if(gen===chatGen){$('chatErr').textContent=e.message;pollDelay=5000;}}
+  finally{if(msgPollOwner===gen)msgPollOwner=0;}
 }
 async function msgAction(act,id){
   const m=msgCache.get(id)||msgCache.get(Number(id));
@@ -1276,6 +1388,11 @@ async function translateMsg(id,silent){
   if(translations.has(key)){
     if(!silent){shownTrans.has(key)?shownTrans.delete(key):shownTrans.add(key);refreshMsgEl(m);}
     return;
+  }
+  if(!silent&&!autoTranslate&&!manualTranslateAck){
+    /* manual translation disclosure, inline confirm before text leaves */
+    if(!await dialog({title:t('translate'),text:t('manualTranslateConfirm')}))return;
+    manualTranslateAck=true;
   }
   try{
     const d=await post('/api/translate',{text:m.body,target:lang});
@@ -1331,8 +1448,9 @@ $('msgInput').addEventListener('input',()=>{
   if(currentConv&&!chatEnded&&now-lastTypingSent>3000){lastTypingSent=now;
     post(`/api/conversations/${eid(currentConv)}/typing`).catch(()=>{});}
 });
+const EMOJI_NAMES={'😀':'grinning face','😂':'joy','🥰':'smiling face with hearts','😍':'heart-eyes','😎':'sunglasses','🤔':'thinking','😴':'sleepy','😭':'crying','😡':'angry','🥳':'partying','😇':'angel','🤗':'hugging','🙃':'upside-down face','😉':'wink','😅':'sweat smile','🙏':'praying hands','👍':'thumbs up','👎':'thumbs down','👏':'clapping','🔥':'fire','❤️':'red heart','💔':'broken heart','✨':'sparkles','🎉':'party popper','🎲':'dice','☕':'coffee','🍕':'pizza','⚽':'football','🎮':'game controller','🎵':'music note','📚':'books','✈️':'airplane','🌍':'globe','🌙':'moon','☀️':'sun','💡':'light bulb','🤝':'handshake','💬':'speech bubble','🧊':'ice cube','🚀':'rocket'};
 function emojiPopHTML(){return `<div class="emoji-grid">${EMOJIS.map(e=>
-  `<button type="button" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`;}
+  `<button type="button" data-emoji="${e}" aria-label="${esc(EMOJI_NAMES[e]||t('emoji'))}"><span aria-hidden="true">${e}</span></button>`).join('')}</div>`;}
 function wireEmoji(pop,input){
   pop.innerHTML=emojiPopHTML();
   pop.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>{
@@ -1340,8 +1458,14 @@ function wireEmoji(pop,input){
 }
 wireEmoji($('emojiPop'),$('msgInput'));
 wireEmoji($('roomEmojiPop'),$('roomInput'));
-$('emojiBtn').onclick=()=>{$('emojiPop').classList.toggle('hidden');$('icePop').classList.add('hidden');};
-$('iceBtn').onclick=()=>{$('icePop').classList.toggle('hidden');$('emojiPop').classList.add('hidden');};
+$('emojiBtn').onclick=()=>{
+  const open=$('emojiPop').classList.toggle('hidden')===false;
+  $('emojiBtn').setAttribute('aria-expanded',String(open));
+  $('icePop').classList.add('hidden');$('iceBtn').setAttribute('aria-expanded','false');};
+$('iceBtn').onclick=()=>{
+  const open=$('icePop').classList.toggle('hidden')===false;
+  $('iceBtn').setAttribute('aria-expanded',String(open));
+  $('emojiPop').classList.add('hidden');$('emojiBtn').setAttribute('aria-expanded','false');};
 async function sendIcebreaker(category){
   $('icePop').classList.add('hidden');
   if(!currentConv)return;
@@ -1450,7 +1574,7 @@ async function loadRooms(silent){
         <div class="avatar">${initial(r.name||'🚪')}</div>
         <div class="grow"><b dir="auto">${esc(r.name)}</b>
           <span class="pill">${r.is_private?'🔒 '+esc(t('private')):'🌍 '+esc(t('publicRoom'))}</span>
-          <div class="muted small">${esc(r.topic||'')}</div>
+          <div class="muted small" dir="auto">${esc(r.topic||'')}</div>
           <div class="muted small">${esc(flag(r.country))} ${esc(r.country||t('other'))} · ${esc(langName(r.language)||t('anyLanguage'))} · 👥 ${esc(count)}/${esc(r.max_members||'∞')}</div></div>
         <button class="${joined?'cyan':'sm'} sm" data-room="${esc(r.id)}" data-joined="${joined?'1':''}">
           ${joined?esc(t('open')):esc(t('join'))}</button>
@@ -1468,7 +1592,9 @@ async function loadRooms(silent){
 }
 $('roomSearchBtn').onclick=()=>loadRooms();
 $('roomSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadRooms();});
-$('toggleCreateRoom').onclick=()=>$('createRoomCard').classList.toggle('hidden');
+$('toggleCreateRoom').onclick=()=>{
+  const open=$('createRoomCard').classList.toggle('hidden')===false;
+  $('toggleCreateRoom').setAttribute('aria-expanded',String(open));};
 $('createRoomBtn').onclick=async()=>{
   const name=$('roomName').value.trim();
   if(!name){toast(t('roomName'),'error');return;}
@@ -1479,9 +1605,12 @@ $('createRoomBtn').onclick=async()=>{
     loadRooms();if(d.room||d.id)openRoom(d.room||d);}
 };
 function openRoom(room){
+  const gen=++roomGen;
   currentRoom=room;roomLastId=0;roomMsgIds.clear();
   $('roomMsgs').innerHTML=skeletons(2);$('roomErr').textContent='';
   $('roomMembers').classList.add('hidden');$('roomEmojiPop').classList.add('hidden');
+  $('roomMembersBtn').setAttribute('aria-expanded','false');
+  $('roomEmojiBtn').setAttribute('aria-expanded','false');
   $('roomTitle').textContent='🚪 '+(room.name||'');
   const count=room.member_count??room.members_count??'';
   $('roomMeta').textContent=[room.topic,flag(room.country)+' '+(room.country||t('other')),
@@ -1490,10 +1619,10 @@ function openRoom(room){
   deletedRoomMsgIds.clear();roomHasMore=false;$('roomMsgsLoadMore').classList.add('hidden');
   clearTimeout(roomPollTimer);
   const loop=async()=>{
-    if(currentTab!=='roomchat')return;
+    if(gen!==roomGen||currentTab!=='roomchat')return;
     if(document.hidden){roomPollTimer=setTimeout(loop,5000);return;}
-    await pollRoomMsgs();
-    if(currentTab==='roomchat')roomPollTimer=setTimeout(loop,roomHasMore?300:2500);
+    await pollRoomMsgs(false,gen);
+    if(gen===roomGen&&currentTab==='roomchat')roomPollTimer=setTimeout(loop,roomHasMore?300:2500);
   };
   loop();
 }
@@ -1507,14 +1636,15 @@ function roomMsgHTML(m){
     <div dir="auto">${esc(m.body)}</div>
     <div class="meta"><span>${esc(fmtTime(m.created_at))}</span></div></div>`;
 }
-async function pollRoomMsgs(force){
-  if(!currentRoom||roomPollInFlight)return;
+async function pollRoomMsgs(force,gen){
+  gen=gen==null?roomGen:gen;
+  if(!currentRoom||gen!==roomGen||roomPollOwner===gen)return;
   if(document.hidden&&!force)return;
-  roomPollInFlight=true;
+  roomPollOwner=gen;
   const roomAtStart=currentRoom.id;
   try{
-    const d=await api(`/api/rooms/${eid(currentRoom.id)}/messages?since=${roomLastId}&limit=100`);
-    if(!currentRoom||currentRoom.id!==roomAtStart)return;
+    const d=await api(`/api/rooms/${eid(roomAtStart)}/messages?since=${roomLastId}&limit=100`);
+    if(gen!==roomGen||!currentRoom||currentRoom.id!==roomAtStart)return;
     const list=asArray(d,'messages');
     const box=$('roomMsgs');
     const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
@@ -1537,11 +1667,12 @@ async function pollRoomMsgs(force){
     }
     roomHasMore=list.length>=100;
     $('roomMsgsLoadMore').classList.toggle('hidden',!roomHasMore);
+    trimMsgDOM(box,'data-rmsg',id=>{roomMsgIds.delete(Number(id));roomMsgIds.delete(id);});
     if(added&&nearBottom)box.scrollTop=box.scrollHeight;
-  }catch(e){$('roomErr').textContent=e.status===404?t('unavailable'):e.message;}
-  finally{roomPollInFlight=false;}
+  }catch(e){if(gen===roomGen)$('roomErr').textContent=e.status===404?t('unavailable'):e.message;}
+  finally{if(roomPollOwner===gen)roomPollOwner=0;}
 }
-$('roomMsgsLoadMore').onclick=()=>pollRoomMsgs(true);
+$('roomMsgsLoadMore').onclick=()=>pollRoomMsgs(true,roomGen);
 let sendingRoomMsg=false;
 async function sendRoomMsg(){
   if(sendingRoomMsg)return;
@@ -1558,7 +1689,9 @@ async function sendRoomMsg(){
 $('roomSendBtn').onclick=sendRoomMsg;
 $('roomInput').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendRoomMsg();}});
-$('roomEmojiBtn').onclick=()=>$('roomEmojiPop').classList.toggle('hidden');
+$('roomEmojiBtn').onclick=()=>{
+  const open=$('roomEmojiPop').classList.toggle('hidden')===false;
+  $('roomEmojiBtn').setAttribute('aria-expanded',String(open));};
 $('roomIceBtn').onclick=async()=>{
   const q=await soft(()=>api('/api/icebreaker?category=general'),null);
   const text=q&&(q.question||q.text||(q.icebreaker&&(q.icebreaker.text||q.icebreaker.question)));
@@ -1580,8 +1713,10 @@ $('roomInviteBtn').onclick=async()=>{
 };
 $('roomMembersBtn').onclick=async()=>{
   const box=$('roomMembers');
-  if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
-  box.classList.remove('hidden');box.innerHTML=skeletons(2);
+  if(!box.classList.contains('hidden')){box.classList.add('hidden');
+    $('roomMembersBtn').setAttribute('aria-expanded','false');return;}
+  box.classList.remove('hidden');$('roomMembersBtn').setAttribute('aria-expanded','true');
+  box.innerHTML=skeletons(2);
   const d=await soft(()=>api(`/api/rooms/${eid(currentRoom.id)}/members`),null);
   if(d===null){box.innerHTML=emptyState('👥',t('unavailable'));return;}
   const members=asArray(d,'members').map(normUser).filter(Boolean);
@@ -1609,10 +1744,11 @@ $('roomMembersBtn').onclick=async()=>{
 };
 
 /* ---------------- profile / achievements / leaderboard ---------------- */
+const COLOR_NAMES=['purple','pink','cyan','green','amber','red','blue','violet','teal','orange'];
 function renderColors(){
-  $('pfColors').innerHTML=COLORS.map(c=>
+  $('pfColors').innerHTML=COLORS.map((c,i)=>
     `<button type="button" class="swatch${c===selectedColor?' on':''}" data-color="${c}"
-      style="background:${c}" aria-label="${esc(t('avatarColor'))} ${c}" aria-pressed="${c===selectedColor}"></button>`).join('');
+      style="background:${c}" aria-label="${esc(t('avatarColor'))}: ${esc(COLOR_NAMES[i]||'')}" aria-pressed="${c===selectedColor}"></button>`).join('');
   $('pfColors').querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{
     selectedColor=b.dataset.color;renderColors();
     $('profileAvatar').style.background=selectedColor;});
@@ -1690,8 +1826,8 @@ function renderAchievements(list){
   $('achList').innerHTML=items.length?items.map(a=>{
     const unlocked=a.unlocked||a.earned||a.completed;
     return `<div class="ach${unlocked?'':' locked'}"><span class="a-icon">${esc(a.icon||'🏅')}</span>
-      <div class="grow"><b>${esc(a.name||a.title||a.key||'')}</b>
-      <div class="muted small">${esc(a.description||'')}</div>
+      <div class="grow"><b dir="auto">${esc(a.name||a.title||a.key||'')}</b>
+      <div class="muted small" dir="auto">${esc(a.description||'')}</div>
       ${a.progress!==undefined?`<div class="xpbar"><div style="width:${Math.min(100,Number(a.progress)||0)}%"></div></div>`:''}</div>
       <span class="pill${unlocked?'':' purple'}">${unlocked?'✅ '+esc(t('unlocked')):'🔒 '+esc(t('locked'))}</span></div>`;
   }).join(''):emptyState('🏆',t('noAch'));
@@ -1728,12 +1864,13 @@ async function showUserProfile(id){
     ${u.created_at?' · '+esc(t('joined'))+' '+esc(fmtDate(u.created_at)):''}</p>
     ${u.id!==me.id?`<button id="dlgFriendBtn" class="cyan">➕ ${esc(t('addFriend'))}</button>`:''}`;
   const p=dialog({title:u.username||t('viewProfile'),text:html,html:true});
-  const fb=$('dlgFriendBtn');
-  if(fb)fb.onclick=async()=>{
+  /* delegated: works even if this dialog queued behind another one */
+  $('dlgText').onclick=async e=>{
+    if(e.target.id!=='dlgFriendBtn')return;
     const r=await soft(()=>post('/api/friends/request',{userId:Number(u.id)||u.id}),null);
     if(r!==null)toast(t('friendReqSent'),'ok');
   };
-  await p;
+  await p;$('dlgText').onclick=null;
 }
 
 /* ---------------- notifications ---------------- */
@@ -1800,8 +1937,9 @@ $('notifReadAll').onclick=async()=>{
 document.addEventListener('click',e=>{
   if(!$('notifPanel').classList.contains('hidden')&&
      !$('notifPanel').contains(e.target)&&e.target!==$('bellBtn')&&
-     !$('bellBtn').contains(e.target))
+     !$('bellBtn').contains(e.target)){
     $('notifPanel').classList.add('hidden');
+    $('bellBtn').setAttribute('aria-expanded','false');}
 });
 
 /* ---------------- account settings ---------------- */
@@ -1818,7 +1956,7 @@ $('deleteAccountBtn').onclick=async()=>{
   const pw=await dialog({title:t('deleteConfirm'),text:t('deleteText'),input:true,
     inputType:'password',autocomplete:'current-password',placeholder:t('confirmPw')});
   if(pw===null||pw==='')return;
-  try{await post('/api/delete-account',{password:pw});clearUserPrefs();clearAds();location.reload();}
+  try{await post('/api/delete-account',{password:pw});clearUserPrefs();clearPrivateDOM();clearAds(true);me=null;profile=null;location.reload();}
   catch(e){$('accountMsg').textContent=e.message;}
 };
 
@@ -1923,6 +2061,9 @@ async function adminUser(id,act){
       if(!hours)return;
       await post(`/api/admin/users/${eid(id)}/temp-ban`,{hours:Number(hours)||24});
       toast(t('saved'),'ok');
+    }else if(act==='ban'){ /* permanent ban: step-up */
+      const pw=await confirmPassword(t('ban'));if(!pw)return;
+      await post(`/api/admin/users/${eid(id)}/ban`,{confirm_password:pw});
     }else await post(`/api/admin/users/${eid(id)}/${eid(act)}`);
     openAdmin();
   }catch(e){toast(e.status===404?t('unavailable'):e.message,'error');}
@@ -1936,8 +2077,8 @@ async function loadAdminReports(append){
   const box=$('adminReports');
   if(!reports.length&&!append){box.innerHTML=emptyState('🚩',t('noReports'));return;}
   const html=reports.map(r=>
-    `<div class="item static"><b>#${esc(r.id)}</b> ${esc(r.reporter||t('deletedUser'))}
-     ${esc(t('reportedBy'))} ${esc(r.reported||t('deletedUser'))}: ${esc(r.reason||'')}
+    `<div class="item static"><b>#${esc(r.id)}</b> <span dir="auto">${esc(r.reporter||t('deletedUser'))}</span>
+     ${esc(t('reportedBy'))} <span dir="auto">${esc(r.reported||t('deletedUser'))}</span>: <span dir="auto">${esc(r.reason||'')}</span>
      <span class="pill">${esc(r.status)}</span>
      ${r.status==='open'?`<button class="ghost sm" data-resolve="${esc(r.id)}">${esc(t('close'))}</button>`:''}
      </div>`).join('');
@@ -1953,17 +2094,18 @@ async function loadAdminIce(){
   if(d===null){box.innerHTML=emptyState('🧊',t('unavailable'));return;}
   const items=asArray(d,'icebreakers','items');
   box.innerHTML=items.length?items.map(i=>
-    `<div class="item static"><div class="row"><div class="grow">${esc(i.text||i.question||'')}
+    `<div class="item static"><div class="row"><div class="grow" dir="auto">${esc(i.text||i.question||'')}
       <span class="pill">${esc(t('ice_'+i.category)!=='ice_'+i.category?t('ice_'+i.category):i.category||'general')}</span></div>
       <button class="ghost sm" data-ice-edit="${esc(i.id)}">${esc(t('edit'))}</button>
       <button class="danger sm" data-ice-del="${esc(i.id)}">${esc(t('del'))}</button></div></div>`).join('')
     :emptyState('🧊',t('noAch'));
   box.querySelectorAll('[data-ice-del]').forEach(b=>b.onclick=async()=>{
     const pw=await confirmPassword(t('del'));if(!pw)return;
-    let r=await soft(()=>api(`/api/admin/icebreakers/${eid(b.dataset.iceDel)}`,
-      {method:'DELETE',body:JSON.stringify({confirm_password:pw})}),null);
-    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${eid(b.dataset.iceDel)}/delete`,
-      {confirm_password:pw}),null);
+    const r=await softFallback(
+      ()=>api(`/api/admin/icebreakers/${eid(b.dataset.iceDel)}`,
+        {method:'DELETE',body:JSON.stringify({confirm_password:pw})}),
+      ()=>post(`/api/admin/icebreakers/${eid(b.dataset.iceDel)}/delete`,
+        {confirm_password:pw}));
     if(r!==null){toast(t('deleted'),'ok');loadAdminIce();}
   });
   box.querySelectorAll('[data-ice-edit]').forEach(b=>b.onclick=async()=>{
@@ -1971,8 +2113,9 @@ async function loadAdminIce(){
     const text=await dialog({title:t('edit'),input:true,placeholder:t('question'),initialValue:(item&&(item.text||item.question))||''});
     if(!text)return;
     const payload={text,category:(item&&item.category)||'general'};
-    let r=await soft(()=>put(`/api/admin/icebreakers/${eid(b.dataset.iceEdit)}`,payload),null);
-    if(r===null)r=await soft(()=>post(`/api/admin/icebreakers/${eid(b.dataset.iceEdit)}`,payload),null);
+    const r=await softFallback(
+      ()=>put(`/api/admin/icebreakers/${eid(b.dataset.iceEdit)}`,payload),
+      ()=>post(`/api/admin/icebreakers/${eid(b.dataset.iceEdit)}`,payload));
     if(r!==null){toast(t('saved'),'ok');loadAdminIce();}
   });
 }
@@ -1987,33 +2130,38 @@ async function loadAdminRooms(){
   if(d===null){box.innerHTML=emptyState('🚪',t('unavailable'));return;}
   const rooms=asArray(d,'rooms');
   box.innerHTML=rooms.length?rooms.map(r=>
-    `<div class="item static"><div class="row"><div class="grow"><b>${esc(r.name)}</b>
-      <div class="muted small">${esc(r.topic||'')} · 👥 ${esc(r.member_count??r.members_count??0)}/${esc(r.max_members||'∞')}
+    `<div class="item static"><div class="row"><div class="grow"><b dir="auto">${esc(r.name)}</b>
+      <div class="muted small" dir="auto">${esc(r.topic||'')} · 👥 ${esc(r.member_count??r.members_count??0)}/${esc(r.max_members||'∞')}
       ${r.is_private?'🔒':''}</div></div>
       <button class="danger sm" data-room-del="${esc(r.id)}">${esc(t('del'))}</button></div></div>`).join('')
     :emptyState('🚪',t('noRooms'));
   box.querySelectorAll('[data-room-del]').forEach(b=>b.onclick=async()=>{
     if(!await dialog({title:t('deleteRoomConfirm')}))return;
     const pw=await confirmPassword(t('deleteRoomConfirm'));if(!pw)return;
-    let r=await soft(()=>post(`/api/admin/rooms/${eid(b.dataset.roomDel)}/delete`,
-      {confirm_password:pw}),null);
-    if(r===null)r=await soft(()=>api(`/api/admin/rooms/${eid(b.dataset.roomDel)}`,
-      {method:'DELETE',body:JSON.stringify({confirm_password:pw})}),null);
+    const r=await softFallback(
+      ()=>post(`/api/admin/rooms/${eid(b.dataset.roomDel)}/delete`,
+        {confirm_password:pw}),
+      ()=>api(`/api/admin/rooms/${eid(b.dataset.roomDel)}`,
+        {method:'DELETE',body:JSON.stringify({confirm_password:pw})}));
     if(r!==null){toast(t('deleted'),'ok');loadAdminRooms();loadRooms(true);}
   });
 }
 $('broadcastBtn').onclick=async()=>{
   const title=$('bcTitle').value.trim(),body=$('bcBody').value.trim();
   if(!title||!body){toast(t('title')+' / '+t('body'),'error');return;}
-  const d=await soft(()=>post('/api/admin/broadcast',{title,body}),null);
+  const confirm_password=await confirmPassword(t('broadcast'));
+  if(!confirm_password)return;
+  const d=await soft(()=>post('/api/admin/broadcast',{title,body,confirm_password}),null);
   if(d!==null){$('bcTitle').value='';$('bcBody').value='';toast(t('broadcastSent'),'ok');}
 };
 $('saveSettingsBtn').onclick=async()=>{
+  const confirm_password=await confirmPassword(t('maintenance'));
+  if(!confirm_password)return;
   try{
     await post('/api/admin/settings',{site_name:$('setSiteName').value,
       announcement:$('setAnnouncement').value,
       maintenance:$('setMaintenance').checked?'1':'0',
-      banned_words:$('setBannedWords').value});
+      banned_words:$('setBannedWords').value,confirm_password});
     toast(t('saved'),'ok');init();
   }catch(e){toast(e.message,'error');}
 };
@@ -2023,7 +2171,7 @@ async function loadAds(){
   const box=$('adminAds');
   if(!ads.length){box.innerHTML=emptyState('📢',t('noAds'));return;}
   box.innerHTML=ads.map(a=>
-    `<div class="item static"><b>${esc(a.name)}</b> — ${esc(a.placement)} —
+    `<div class="item static"><b dir="auto">${esc(a.name)}</b> — ${esc(a.placement)} —
      ${esc(a.publisher_id||'—')} / ${esc(a.slot_id||'')} — ${a.enabled?esc(t('enabled')):esc(t('disabled'))}
      <button class="ghost sm" data-ad-act="toggle" data-id="${esc(a.id)}">${esc(t('toggle'))}</button>
      <button class="danger sm" data-ad-act="delete" data-id="${esc(a.id)}">${esc(t('del'))}</button></div>`).join('');
@@ -2049,11 +2197,9 @@ $('addAdBtn').onclick=async()=>{
 let backupInFlight=false;
 async function downloadBackup(full){
   if(backupInFlight)return;
-  let confirm_password=null;
-  if(full){ /* full backup includes password hashes: step-up required */
-    confirm_password=await confirmPassword(t('backupFull'));
-    if(!confirm_password)return;
-  }
+  /* ANY backup (safe included — it still contains messages/email) needs step-up */
+  const confirm_password=await confirmPassword(full?t('backupFull'):t('backupSafe'));
+  if(!confirm_password)return;
   backupInFlight=true;
   $('backupSafeBtn').disabled=true;$('backupFullBtn').disabled=true;
   const passphrase=$('backupPass').value;
@@ -2173,8 +2319,8 @@ window.addEventListener('appinstalled',()=>{
   $('iosInstallHint').classList.add('hidden');});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
-  if(currentTab==='chat')pollMsgs(true);
-  else if(currentTab==='roomchat')pollRoomMsgs(true);
+  if(currentTab==='chat')pollMsgs(true,chatGen);
+  else if(currentTab==='roomchat')pollRoomMsgs(true,roomGen);
   if(me)loadNotifications(true);
 });
 function updateOnline(){$('offlineBar').classList.toggle('hidden',navigator.onLine);}
