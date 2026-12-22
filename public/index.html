@@ -208,6 +208,36 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
  .card,header,nav.tabs button,.popover,.panel,.toast{backdrop-filter:blur(6px)}
  body::after{filter:blur(28px)}
 }
+
+/* ===== Sudfa UI v2 — two light dots ===== */
+:root{--radius:24px;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.14)}
+body{letter-spacing:.1px}
+header{background:rgba(7,10,22,.72);border-bottom:1px solid var(--line)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.03));border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08)}
+.hero{position:relative;overflow:hidden}
+.hero::before,.hero::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;top:26px;pointer-events:none}
+.hero::before{inset-inline-start:calc(50% - 26px);background:var(--cyan);box-shadow:0 0 26px 8px rgba(56,214,245,.75);animation:dotFloat 3.2s ease-in-out infinite}
+.hero::after{inset-inline-start:calc(50% + 8px);background:var(--pink);box-shadow:0 0 26px 8px rgba(255,107,171,.75);animation:dotFloat 3.2s ease-in-out infinite reverse}
+@keyframes dotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.hero h2{padding-top:26px}
+.feature-pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0 4px}
+.feature-pills span{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;color:var(--muted)}
+button{border-radius:16px}
+.big{background:linear-gradient(90deg,var(--purple),var(--pink));font-family:'Noto Kufi Arabic',system-ui,sans-serif;box-shadow:0 14px 38px rgba(255,107,171,.32)}
+input,select,textarea{border-radius:16px;background:rgba(7,10,22,.72)}
+.item{border-radius:20px;border-color:var(--line)}
+.msg{border-radius:20px;padding:12px 16px}
+.msg.me{background:linear-gradient(135deg,var(--purple),#9333ea 55%,var(--pink))}
+.composer{border-radius:20px;padding:10px;border:1px solid var(--line)}
+.composer textarea{border:0;background:transparent;box-shadow:none!important}
+nav.tabs button{border-radius:999px;padding:11px 17px;font-weight:800}
+@media(max-width:760px){
+ main{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+ nav.tabs{position:fixed;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));inset-inline:10px;z-index:80;justify-content:flex-start;background:rgba(10,13,32,.9);border:1px solid var(--line);border-radius:24px;padding:8px;backdrop-filter:blur(18px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+ nav.tabs button{flex:1 0 auto;padding:10px 12px;font-size:13px}
+ .hero{padding:30px 18px}.card{border-radius:22px}
+ .msgs{height:50dvh}
+}
 </style>
 </head>
 <body>
@@ -243,7 +273,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
   <!-- Auth -->
   <section id="auth" class="card hero hidden">
     <h2 id="authTitle">أهلاً بك في صدفة</h2>
-    <p class="muted" data-i18n="authSub">محادثات نصية عشوائية مع ناس حقيقيين — تظهر الدولة فقط، بدون مدينة، وكل شيء مجاناً.</p>
+    <div class="feature-pills"><span>🌍 دولة فقط</span><span>💬 نص فقط</span><span>✨ مجاناً بالكامل</span></div><p class="muted" data-i18n="authSub">محادثات نصية عشوائية مع ناس حقيقيين — تظهر الدولة فقط، بدون مدينة، وكل شيء مجاناً.</p>
     <div style="max-width:440px;margin:0 auto;text-align:start">
       <label for="username" data-i18n="username">اسم المستخدم (إنجليزي/أرقام)</label>
       <input id="username" autocomplete="username" maxlength="24">

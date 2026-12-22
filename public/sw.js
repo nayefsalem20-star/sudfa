@@ -2,7 +2,7 @@
 /* Sudfa service worker.
    Caches ONLY the app shell. API responses are NEVER cached
    (private chats / account data must never sit in Cache Storage). */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'sudfa-shell-' + VERSION;
 const CACHE_PREFIX = 'sudfa-shell-';
 const SHELL = ['/', '/logo.png', '/app-icon-192.png', '/app-icon-512.png', '/apple-touch-icon.png', '/NotoKufiArabic-Bold.woff2', '/manifest.webmanifest'];
