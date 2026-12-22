@@ -528,7 +528,10 @@ const post = (c, path, body, headers) =>
 
   // PWA assets: served with correct MIME when frontend provides them
   for (const [pathName, mime] of [['/manifest.webmanifest', 'manifest'],
-      ['/sw.js', 'javascript'], ['/icon.svg', 'image/svg']]) {
+      ['/sw.js', 'javascript'], ['/icon.svg', 'image/svg'],
+      ['/logo.png', 'image/png'], ['/app-icon-192.png', 'image/png'],
+      ['/app-icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'],
+      ['/NotoKufiArabic-Bold.woff2', 'font/woff2']]) {
     const resp = await fetch(BASE + pathName);
     check('PWA asset ' + pathName + ' (200+mime or 404 pre-frontend)',
       resp.status === 404 ||

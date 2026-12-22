@@ -1018,7 +1018,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INDEX_HTML = INDEX_HTML_EARLY;
 const INDEX_ETAG = '"' + sha(INDEX_HTML).slice(0, 16) + '"';
 const INDEX_GZ = zlib.gzipSync(INDEX_HTML);
-const FAVICON = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">✨</text></svg>');
+const FAVICON = fs.readFileSync(path.join(__dirname, 'public', 'app-icon-192.png'));
 
 // ---- input validation (400, never 500) ----
 const MAX_ID = 2147483647;
@@ -1180,13 +1180,17 @@ async function handle(req, res) {
       'Cache-Control': 'no-cache', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
     return res.end(method === 'HEAD' ? undefined : (gz ? INDEX_GZ : INDEX_HTML));
   }
-  if (p === '/favicon.ico' || p === '/favicon.svg') {
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public,max-age=86400' });
+  if (p === '/favicon.ico' || p === '/favicon.png') {
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public,max-age=86400' });
     return res.end(method === 'HEAD' ? undefined : FAVICON);
   }
   // PWA assets (created by frontend): serve from public/ when present
   const PWA_FILES = { '/manifest.webmanifest': 'application/manifest+json; charset=utf-8',
-    '/sw.js': 'text/javascript; charset=utf-8', '/icon.svg': 'image/svg+xml' };
+    '/sw.js': 'text/javascript; charset=utf-8', '/icon.svg': 'image/svg+xml',
+    '/logo.png': 'image/png', '/app-icon.png': 'image/png',
+    '/app-icon-192.png': 'image/png', '/app-icon-512.png': 'image/png',
+    '/apple-touch-icon.png': 'image/png',
+    '/NotoKufiArabic-Bold.woff2': 'font/woff2' };
   if ((method === 'GET' || method === 'HEAD') && PWA_FILES[p]) {
     const file = path.join(__dirname, 'public', p.slice(1));
     if (!fs.existsSync(file)) return sendJson(res, 404, { error: 'غير موجود' });
