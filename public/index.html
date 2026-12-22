@@ -244,8 +244,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
       <input id="username" autocomplete="username" maxlength="24">
       <label for="password" data-i18n="password">كلمة المرور (٨ أحرف على الأقل للحساب الجديد)</label>
       <input id="password" type="password" autocomplete="current-password" maxlength="128">
-      <label for="country" data-i18n="country">الدولة</label>
-      <select id="country"></select>
+      <p class="muted small" data-i18n="countryAuto">🌍 دولتك تظهر تلقائياً من موقعك، ولا يمكن تغييرها.</p>
       <div class="row">
         <button id="loginBtn" class="grow" data-i18n="login">دخول</button>
         <button id="registerBtn" class="ghost grow" data-i18n="register">حساب جديد</button>
@@ -374,7 +373,7 @@ td,th{padding:9px 7px;border-bottom:1px solid var(--border);text-align:start;ver
       <div class="card"><h3>✏️ <span data-i18n="editProfile">تعديل الملف</span></h3>
         <div class="grid2">
           <div><label for="pfUsername" data-i18n="usernameShort">اسم المستخدم</label><input id="pfUsername" maxlength="24"></div>
-          <div><label for="pfCountry" data-i18n="country">الدولة</label><select id="pfCountry"></select></div>
+          <div><label for="pfCountry" data-i18n="country">الدولة</label><input id="pfCountry" readonly disabled aria-readonly="true"><span class="muted small" data-i18n="countryAuto">🌍 دولتك تظهر تلقائياً من موقعك، ولا يمكن تغييرها.</span></div>
           <div><label for="pfLanguage" data-i18n="language">اللغة</label><select id="pfLanguage"></select></div>
         </div>
         <label for="pfBio" data-i18n="bio">نبذة عني</label><textarea id="pfBio" dir="auto" maxlength="300" rows="3"></textarea>
@@ -557,7 +556,7 @@ const I18N={
 ar:{loading:'جارٍ التحميل…',install:'📲 تثبيت التطبيق',offline:'أنت غير متصل بالإنترنت — ستعمل الميزات عند عودة الاتصال',
 notifications:'الإشعارات',readAll:'تعليم الكل كمقروء',authSub:'محادثات نصية عشوائية مع ناس حقيقيين — تظهر الدولة فقط، بدون مدينة، وكل شيء مجاناً.',
 username:'اسم المستخدم (إنجليزي/أرقام)',usernameShort:'اسم المستخدم',password:'كلمة المرور (٨ أحرف على الأقل للحساب الجديد)',
-country:'الدولة',login:'دخول',register:'حساب جديد',home:'الرئيسية',chats:'المحادثات',friends:'الأصدقاء',rooms:'الغرف',
+country:'الدولة',countryAuto:'🌍 دولتك تظهر تلقائياً من موقعك، ولا يمكن تغييرها.',login:'دخول',register:'حساب جديد',home:'الرئيسية',chats:'المحادثات',friends:'الأصدقاء',rooms:'الغرف',
 profile:'ملفي',settings:'الإعدادات',admin:'الأدمن',heroTitle:'صدفة جديدة بانتظارك ✨',
 heroSub:'اختر تفضيلاتك ثم ابدأ محادثة نصية عشوائية مع شخص من أي مكان.',prefCountry:'دولة الطرف الآخر',
 prefLanguage:'اللغة المفضلة',interests:'الاهتمامات المشتركة',startMatch:'اتصال عشوائي',
@@ -635,7 +634,7 @@ ice_general:'عام 💬',ice_fun:'مرح 😄',ice_deep:'عميق 🌌',ice_cho
 en:{loading:'Loading…',install:'📲 Install app',offline:'You are offline — features resume when you reconnect',
 notifications:'Notifications',readAll:'Mark all read',authSub:'Random text chats with real people — country only, no city, all free.',
 username:'Username (letters/numbers)',usernameShort:'Username',password:'Password (8+ chars for new accounts)',
-country:'Country',login:'Log in',register:'Create account',home:'Home',chats:'Chats',friends:'Friends',rooms:'Rooms',
+country:'Country',countryAuto:'🌍 Your country is detected automatically and cannot be changed.',login:'Log in',register:'Create account',home:'Home',chats:'Chats',friends:'Friends',rooms:'Rooms',
 profile:'Profile',settings:'Settings',admin:'Admin',heroTitle:'A new coincidence awaits ✨',
 heroSub:'Pick your preferences, then start a random text chat with someone anywhere.',prefCountry:"Partner's country",
 prefLanguage:'Preferred language',interests:'Shared interests',startMatch:'Random match',
@@ -740,7 +739,7 @@ let autoTranslate=store.get('sudfa_auto_translate')==='1';
 const $=id=>document.getElementById(id);
 /* Escape EVERY user-controlled string before innerHTML. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const flag=c=>FLAGS[c]||'🌍';
+const flag=c=>FLAGS[c]||((cfg&&cfg.countryMeta||[]).find(m=>m.name===c)||{}).flag||'🌍';
 const langName=code=>{const f=LANGS.find(l=>l[0]===code);return f?f[1]:(code||'');};
 const initial=name=>esc(String(name||'?').trim().charAt(0).toUpperCase()||'?');
 const fmtTime=ts=>{if(!ts)return'';const d=new Date(typeof ts==='number'&&ts<1e12?ts*1000:ts);
@@ -937,7 +936,7 @@ const asArray=(d,...keys)=>{
 function fillCountrySelect(el,anyLabel,keep){
   const val=keep?el.value:'';
   el.innerHTML=`<option value="">${esc(anyLabel)}</option>`+
-    (cfg?cfg.countries:[]).map(c=>`<option value="${esc(c)}">${esc(flag(c))} ${esc(c)}</option>`).join('');
+    (cfg?cfg.countries:[]).map(c=>{const m=(cfg.countryMeta||[]).find(x=>x.name===c);const label=lang==='en'&&m?m.nameEn:c;return `<option value="${esc(c)}">${esc(flag(c))} ${esc(label)}</option>`;}).join('');
   if(val)el.value=val;
 }
 function fillLanguageSelect(el,anyLabel,keep){
@@ -971,10 +970,8 @@ function applyLang(newLang,rerender=true){
   $('langBtn').textContent=lang==='ar'?'EN':'ع';
   $('setUiLang').value=lang;
   if(cfg){
-    fillCountrySelect($('country'),t('optionalCountry'),true);
     fillCountrySelect($('prefCountry'),t('anyCountry'),true);
     fillCountrySelect($('roomCountry'),t('anyCountry'),true);
-    fillCountrySelect($('pfCountry'),t('optionalCountry'),true);
     fillLanguageSelect($('prefLanguage'),t('anyLanguage'),true);
     fillLanguageSelect($('roomLanguage'),t('anyLanguage'),true);
     fillLanguageSelect($('pfLanguage'),null,true);
@@ -1088,7 +1085,7 @@ async function authAction(kind){
   $('loginBtn').disabled=true;$('registerBtn').disabled=true;
   try{
     const d=await post('/api/'+kind,{username:$('username').value.trim(),
-      password:$('password').value,country:$('country').value});
+      password:$('password').value});
     me=d.user;
     if(me&&me.banned){me=null;profile=null;clearUserPrefs();clearPrivateDOM();
       showAuth();$('authErr').textContent=t('banned');return;}
@@ -1775,7 +1772,7 @@ function renderProfile(){
      <span class="muted">${esc(label)}</span></div>`).join(''):'';
   if(document.activeElement!==$('pfBio')){
     $('pfUsername').value=p.username||'';
-    if(p.country)$('pfCountry').value=p.country;
+    $('pfCountry').value=p.country?flag(p.country)+' '+p.country:'';
     $('pfLanguage').value=p.language||lang;
     $('pfBio').value=p.bio||'';
     $('setPrivacy').value=p.privacy||'public'; /* single source: Settings */
@@ -1804,7 +1801,7 @@ async function loadProfile(silent){
   }
 }
 function profilePayload(){
-  return {username:$('pfUsername').value.trim(),country:$('pfCountry').value,
+  return {username:$('pfUsername').value.trim(),
     language:$('pfLanguage').value,interests:[...profileInterests],
     bio:$('pfBio').value.trim(),avatar_color:selectedColor,
     privacy:$('setPrivacy').value,
