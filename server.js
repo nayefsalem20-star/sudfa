@@ -940,7 +940,77 @@ function readBody(req, maxBytes = 64 * 1024) { // M11: size cap, invalid JSON, c
     req.on('error', reject);
   });
 }
-const COUNTRIES = ['السعودية','اليمن','مصر','الإمارات','الكويت','قطر','الأردن','المغرب','الجزائر','تونس','العراق','سوريا','لبنان','فلسطين','عُمان','البحرين','ليبيا','السودان','أخرى'];
+// All world countries (ISO 3166-1 alpha-2). Display names via Intl;
+// legacy Arabic short names preserved so existing data/matching keep working.
+const COUNTRY_CODES = ('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
+const LEGACY_COUNTRY_NAMES = { SA:'السعودية', YE:'اليمن', EG:'مصر', AE:'الإمارات', KW:'الكويت',
+  QA:'قطر', JO:'الأردن', MA:'المغرب', DZ:'الجزائر', TN:'تونس', IQ:'العراق', SY:'سوريا',
+  LB:'لبنان', PS:'فلسطين', OM:'عُمان', BH:'البحرين', LY:'ليبيا', SD:'السودان' };
+const _dnAr = (() => { try { return new Intl.DisplayNames(['ar'], { type:'region' }); } catch { return null; } })();
+const _dnEn = (() => { try { return new Intl.DisplayNames(['en'], { type:'region' }); } catch { return null; } })();
+const flagEmoji = code => /^[A-Z]{2}$/.test(code)
+  ? String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '🌍';
+const COUNTRY_META = COUNTRY_CODES.map(code => {
+  let ar = LEGACY_COUNTRY_NAMES[code] || '', en = code;
+  try { ar = ar || (_dnAr && _dnAr.of(code)) || code; } catch { ar = ar || code; }
+  try { en = (_dnEn && _dnEn.of(code)) || code; } catch {}
+  return { code, name: ar, nameEn: en, flag: flagEmoji(code) };
+}).filter(c => c.name && c.name !== c.code || LEGACY_COUNTRY_NAMES[c.code]);
+const COUNTRY_BY_CODE = Object.fromEntries(COUNTRY_META.map(c => [c.code, c]));
+const _arabFirst = Object.values(LEGACY_COUNTRY_NAMES);
+const COUNTRIES = [..._arabFirst,
+  ...COUNTRY_META.map(c => c.name).filter(n => !_arabFirst.includes(n))
+    .sort((a, b) => a.localeCompare(b, 'ar')), 'أخرى'];
+
+// --- Automatic country from IP geolocation (never user-editable) ---
+const geoCache = new Map(); // ip -> {code, exp}
+const isPrivateIp = ip => !ip || /^(::1|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::ffff:(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.))/.test(ip)
+  || /^(fc|fd|fe80)/i.test(ip);
+async function detectCountryCode(req) {
+  // Server-side override for local testing only (env, never client input).
+  const forced = String(process.env.SUDFA_GEO_COUNTRY || '').toUpperCase();
+  if (COUNTRY_BY_CODE[forced]) return forced;
+  // Trusted proxy country headers (only behind our known proxy).
+  if (TRUST_PROXY) {
+    const h = String(req.headers['cf-ipcountry'] || req.headers['x-country-code'] || '').toUpperCase();
+    if (COUNTRY_BY_CODE[h]) return h;
+  }
+  const ip = clientIp(req).replace(/^::ffff:/, '');
+  if (isPrivateIp(ip)) return null;
+  const hit = geoCache.get(ip);
+  if (hit && hit.exp > Date.now()) return hit.code;
+  let code = null;
+  try { // free HTTPS geolocation, country only (no city stored/shown)
+    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip) + '?fields=success,country_code',
+      { signal: AbortSignal.timeout(2500) });
+    if (r.ok) { const j = await r.json(); if (j && j.success !== false) code = String(j.country_code || '').toUpperCase(); }
+  } catch {}
+  if (!COUNTRY_BY_CODE[code]) {
+    try {
+      const r = await fetch('https://ipapi.co/' + encodeURIComponent(ip) + '/country/',
+        { signal: AbortSignal.timeout(2500) });
+      if (r.ok) code = (await r.text()).trim().toUpperCase();
+    } catch {}
+  }
+  code = COUNTRY_BY_CODE[code] ? code : null;
+  if (geoCache.size > 5000) geoCache.clear();
+  geoCache.set(ip, { code, exp: Date.now() + (code ? 24 * 3600e3 : 10 * 60e3) });
+  return code;
+}
+async function detectCountryName(req) {
+  try { const c = await detectCountryCode(req); return c ? COUNTRY_BY_CODE[c].name : null; }
+  catch { return null; }
+}
+// Refresh a user's country from their current IP; failure keeps the old value.
+async function applyGeoCountry(req, user) {
+  if (!user) return user;
+  const name = await detectCountryName(req);
+  if (name && name !== user.country) {
+    await run('UPDATE users SET country=? WHERE id=?', [name, user.id]).catch(() => {});
+    user.country = name;
+  }
+  return user;
+}
 const USERNAME_RE = /^[A-Za-z0-9_.\-]{3,24}$/;               // C2
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -1142,7 +1212,7 @@ async function handle(req, res) {
     siteName: getSetting('site_name', 'صدفة'),
     announcement: getSetting('announcement', ''),
     maintenance: getSetting('maintenance', '0') === '1',
-    countries: COUNTRIES,
+    countries: COUNTRIES, countryMeta: COUNTRY_META, countryAuto: true,
     languages: LANGUAGES, interests: INTEREST_SUGGESTIONS,
     icebreakerCategories: ICEBREAKER_CATEGORIES,
     textOnly: true, translationProvider: 'MyMemory',
@@ -1165,7 +1235,7 @@ async function handle(req, res) {
     const username = String(b.username || '').trim();
     const password = String(b.password || '');
     const email = b.email ? String(b.email).trim().toLowerCase() : null;
-    const country = COUNTRIES.includes(b.country) ? b.country : 'أخرى'; // m4
+    const country = (await detectCountryName(req)) || 'أخرى'; // auto from IP; client value ignored
     if (!USERNAME_RE.test(username))
       return sendJson(res, 400, { error: 'اسم المستخدم: ٣-٢٤ حرفاً إنجليزياً أو أرقاماً أو _ . -' });
     if (password.length < 8 || password.length > 128)
@@ -1252,6 +1322,7 @@ async function handle(req, res) {
     if (isBannedUser(u)) return sendJson(res, 403, { error: 'الحساب محظور', banned: true,
       banned_until: Number(u.banned_until || 0) });
     await run('UPDATE users SET last_seen=? WHERE id=?', [now(), u.id]);
+    await applyGeoCountry(req, u);
     await awardDaily(u);
     await audit(u.id, 'user.login', `${u.username} ip=${ipTag(req)}`);
     await createSession(req, res, u.id);
@@ -1265,7 +1336,7 @@ async function handle(req, res) {
     return sendJson(res, 200, { ok: true });
   }
   if (p === '/api/me') { // M4: banned flag included
-    if (user && !isBannedUser(user)) await awardDaily(user);
+    if (user && !isBannedUser(user)) { await applyGeoCountry(req, user); await awardDaily(user); }
     const fresh = user ? await one('SELECT * FROM users WHERE id=?', [user.id]) : null;
     const unread = user ? Number((await one(
       'SELECT COUNT(*) c FROM notifications WHERE user_id=? AND "read"=0', [user.id])).c) : 0;
@@ -1331,10 +1402,9 @@ async function handle(req, res) {
       if (!LANGUAGES.includes(b.language)) return sendJson(res, 400, { error: 'لغة غير مدعومة' });
       set('language', b.language);
     }
-    if (b.country !== undefined) {
-      const c = String(b.country).trim().slice(0, 40);
-      if (!COUNTRIES.includes(c)) return sendJson(res, 400, { error: 'دولة غير صالحة' });
-      set('country', c);
+    if (b.country !== undefined && String(b.country).trim() !== String(user.country || '')) {
+      // Country is detected automatically from IP and cannot be changed manually.
+      return sendJson(res, 403, { error: 'الدولة تُحدَّد تلقائياً من موقعك ولا يمكن تغييرها يدوياً', countryAuto: true });
     }
     if (b.bio !== undefined) {
       const bio = String(b.bio).trim().slice(0, 300);
